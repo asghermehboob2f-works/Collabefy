@@ -17,8 +17,20 @@ console.log("  Threads: Rayon=1, Libuv=1 (Cgroup safe)");
 console.log("  Memory:  Max 1536MB");
 console.log("\x1b[36m%s\x1b[0m", "==========================================================\n");
 
-// 1. Build Backend API Server
-console.log("⚙️  [1/2] Compiling Backend TypeScript (backend/dist)...");
+// 1. Sync Database Schema & Generate Prisma Client
+console.log("⚙️  [1/3] Synchronizing Prisma DB Schema & Generating Client...");
+try {
+  execSync("node node_modules/prisma/build/index.js db push --skip-generate && node node_modules/prisma/build/index.js generate", {
+    cwd: backendDir,
+    stdio: "inherit",
+  });
+  console.log("✅ Prisma client generated & database synced.\n");
+} catch (err) {
+  console.warn("⚠️ Prisma sync warning (will continue build):", err?.message);
+}
+
+// 2. Build Backend API Server
+console.log("⚙️  [2/3] Compiling Backend TypeScript (backend/dist)...");
 try {
   execSync("node node_modules/typescript/bin/tsc -p tsconfig.json", {
     cwd: backendDir,
@@ -30,8 +42,8 @@ try {
   process.exit(1);
 }
 
-// 2. Build Next.js Frontend
-console.log("🏗️  [2/2] Building Next.js Frontend...");
+// 3. Build Next.js Frontend
+console.log("🏗️  [3/3] Building Next.js Frontend...");
 // Force single-thread parallelism so SWC / Rayon never exceeds container PID/thread limits
 const env = {
   ...process.env,

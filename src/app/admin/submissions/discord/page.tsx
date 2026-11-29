@@ -25,6 +25,7 @@ import {
   ArrowUpDown,
   FileSpreadsheet,
   FileCode,
+  Phone,
 } from "lucide-react";
 import { apiGet, apiPatch, apiDelete } from "@/lib/api-client";
 
@@ -33,6 +34,7 @@ interface DiscordSubmissionVersion {
   submissionId: string;
   versionNumber: number;
   discordUsername: string;
+  whatsappNumber: string | null;
   instagramUrl: string | null;
   youtubeUrl: string | null;
   tiktokUrl: string | null;
@@ -47,6 +49,7 @@ interface DiscordSubmission {
   id: string;
   discordUsername: string;
   normalizedDiscord: string;
+  whatsappNumber: string | null;
   instagramUrl: string | null;
   youtubeUrl: string | null;
   tiktokUrl: string | null;
@@ -286,6 +289,7 @@ export default function AdminDiscordSubmissionsPage() {
 
     const fields: { key: keyof DiscordSubmissionVersion; label: string }[] = [
       { key: "discordUsername", label: "Discord Username" },
+      { key: "whatsappNumber", label: "WhatsApp Number" },
       { key: "instagramUrl", label: "Instagram URL" },
       { key: "youtubeUrl", label: "YouTube Channel" },
       { key: "tiktokUrl", label: "TikTok Profile" },
@@ -481,9 +485,23 @@ export default function AdminDiscordSubmissionsPage() {
                               )}
                             </button>
                           </div>
-                          <span className="text-[10px] font-mono text-text-subtle">
-                            id: @{sub.normalizedDiscord}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                            <span className="text-[10px] font-mono text-text-subtle">
+                              id: @{sub.normalizedDiscord}
+                            </span>
+                            {sub.whatsappNumber && (
+                              <a
+                                href={`https://wa.me/${sub.whatsappNumber.replace(/[^0-9]/g, "")}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20 hover:underline"
+                                title="Open WhatsApp Chat"
+                              >
+                                <Phone className="w-2.5 h-2.5" />
+                                <span>{sub.whatsappNumber}</span>
+                              </a>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -702,6 +720,37 @@ export default function AdminDiscordSubmissionsPage() {
                         Submitted Social Profiles
                       </h4>
                       <div className="space-y-2 text-xs">
+                        {selectedSubmission.whatsappNumber && (
+                          <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
+                            <span className="text-emerald-400 font-mono flex items-center gap-1.5 font-semibold">
+                              <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                              <span>WhatsApp:</span>
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <a
+                                href={`https://wa.me/${selectedSubmission.whatsappNumber.replace(/[^0-9]/g, "")}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-emerald-400 hover:underline flex items-center gap-1 font-mono font-medium"
+                              >
+                                <span>{selectedSubmission.whatsappNumber}</span>
+                                <ExternalLink className="w-3 h-3 shrink-0" />
+                              </a>
+                              <button
+                                onClick={() => copyToClipboard(selectedSubmission.whatsappNumber || "", "wa")}
+                                className="text-text-subtle hover:text-emerald-400 transition-colors"
+                                title="Copy WhatsApp Number"
+                              >
+                                {copiedField === "wa" ? (
+                                  <Check className="w-3 h-3 text-emerald-400" />
+                                ) : (
+                                  <Copy className="w-3 h-3" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
                         <div className="flex items-center justify-between p-2 rounded-lg bg-surface-1 border border-border">
                           <span className="text-text-subtle font-mono">Instagram:</span>
                           {selectedSubmission.instagramUrl ? (
@@ -946,6 +995,12 @@ export default function AdminDiscordSubmissionsPage() {
                             <span className="text-text-subtle">IP Address:</span>{" "}
                             <span className="font-mono text-text">{ver.ipAddress || "Unknown"}</span>
                           </div>
+                          {ver.whatsappNumber && (
+                            <div className="truncate col-span-2">
+                              <span className="text-text-subtle">WhatsApp:</span>{" "}
+                              <span className="text-emerald-400 font-mono font-medium">{ver.whatsappNumber}</span>
+                            </div>
+                          )}
                           {ver.instagramUrl && (
                             <div className="truncate">
                               <span className="text-text-subtle">IG:</span>{" "}

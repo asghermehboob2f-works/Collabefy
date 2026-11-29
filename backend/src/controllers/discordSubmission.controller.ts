@@ -38,6 +38,7 @@ export async function submitDiscord(req: Request, res: Response, next: NextFunct
           submissionId: existing.id,
           versionNumber: nextVersion,
           discordUsername: data.discordUsername.trim(),
+          whatsappNumber: data.whatsappNumber?.trim() || null,
           instagramUrl: data.instagramUrl?.trim() || null,
           youtubeUrl: data.youtubeUrl?.trim() || null,
           tiktokUrl: data.tiktokUrl?.trim() || null,
@@ -53,6 +54,7 @@ export async function submitDiscord(req: Request, res: Response, next: NextFunct
         where: { id: existing.id },
         data: {
           discordUsername: data.discordUsername.trim(),
+          whatsappNumber: data.whatsappNumber?.trim() || null,
           instagramUrl: data.instagramUrl?.trim() || null,
           youtubeUrl: data.youtubeUrl?.trim() || null,
           tiktokUrl: data.tiktokUrl?.trim() || null,
@@ -72,6 +74,7 @@ export async function submitDiscord(req: Request, res: Response, next: NextFunct
       data: {
         id: updated.id,
         discordUsername: updated.discordUsername,
+        whatsappNumber: updated.whatsappNumber,
         currentVersion: updated.currentVersion,
         status: updated.status,
         isUpdate: true,
@@ -86,6 +89,7 @@ export async function submitDiscord(req: Request, res: Response, next: NextFunct
       data: {
         discordUsername: data.discordUsername.trim(),
         normalizedDiscord: normalized,
+        whatsappNumber: data.whatsappNumber?.trim() || null,
         instagramUrl: data.instagramUrl?.trim() || null,
         youtubeUrl: data.youtubeUrl?.trim() || null,
         tiktokUrl: data.tiktokUrl?.trim() || null,
@@ -103,6 +107,7 @@ export async function submitDiscord(req: Request, res: Response, next: NextFunct
         submissionId: parent.id,
         versionNumber: 1,
         discordUsername: data.discordUsername.trim(),
+        whatsappNumber: data.whatsappNumber?.trim() || null,
         instagramUrl: data.instagramUrl?.trim() || null,
         youtubeUrl: data.youtubeUrl?.trim() || null,
         tiktokUrl: data.tiktokUrl?.trim() || null,
@@ -122,6 +127,7 @@ export async function submitDiscord(req: Request, res: Response, next: NextFunct
     data: {
       id: created.id,
       discordUsername: created.discordUsername,
+      whatsappNumber: created.whatsappNumber,
       currentVersion: 1,
       status: created.status,
       isUpdate: false,
@@ -155,6 +161,7 @@ export async function getAdminDiscordSubmissions(req: Request, res: Response): P
     where.OR = [
       { discordUsername: { contains: q } },
       { normalizedDiscord: { contains: q } },
+      { whatsappNumber: { contains: q } },
       { instagramUrl: { contains: q } },
       { youtubeUrl: { contains: q } },
       { tiktokUrl: { contains: q } },
@@ -303,6 +310,7 @@ export async function exportAdminDiscordSubmissions(req: Request, res: Response)
       "ID",
       "Discord Username",
       "Normalized Handle",
+      "WhatsApp Number",
       "Current Version",
       "Status",
       "Instagram URL",
@@ -327,6 +335,7 @@ export async function exportAdminDiscordSubmissions(req: Request, res: Response)
       escapeCsv(s.id),
       escapeCsv(s.discordUsername),
       escapeCsv(s.normalizedDiscord),
+      escapeCsv(s.whatsappNumber),
       escapeCsv(s.currentVersion),
       escapeCsv(s.status),
       escapeCsv(s.instagramUrl),

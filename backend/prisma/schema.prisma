@@ -298,6 +298,7 @@ model DiscordSubmission {
   id                 String                     @id @default(cuid())
   discordUsername    String                     // Display format as submitted
   normalizedDiscord  String                     @unique // Lowercase trimmed for unique identity matching
+  whatsappNumber     String?
   instagramUrl       String?
   youtubeUrl         String?
   tiktokUrl          String?
@@ -320,6 +321,7 @@ model DiscordSubmissionVersion {
   submissionId       String
   versionNumber      Int
   discordUsername    String
+  whatsappNumber     String?
   instagramUrl       String?
   youtubeUrl         String?
   tiktokUrl          String?

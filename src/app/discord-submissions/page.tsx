@@ -14,12 +14,14 @@ import {
   Globe,
   Plus,
   ArrowRight,
+  Phone,
 } from "lucide-react";
 import { PlatformIcon } from "@/components/PlatformIcons";
 
 export default function DiscordSubmissionsPage() {
   const [formData, setFormData] = useState({
     discordUsername: "",
+    whatsappNumber: "",
     instagramUrl: "",
     youtubeUrl: "",
     tiktokUrl: "",
@@ -36,6 +38,7 @@ export default function DiscordSubmissionsPage() {
     version: number;
     isUpdate: boolean;
     discordUsername: string;
+    whatsappNumber?: string | null;
   } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -68,6 +71,7 @@ export default function DiscordSubmissionsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           discordUsername: discordTrimmed,
+          whatsappNumber: formData.whatsappNumber.trim(),
           instagramUrl: formData.instagramUrl.trim(),
           youtubeUrl: formData.youtubeUrl.trim(),
           tiktokUrl: formData.tiktokUrl.trim(),
@@ -99,6 +103,7 @@ export default function DiscordSubmissionsPage() {
         version: json.data?.currentVersion || 1,
         isUpdate: json.data?.isUpdate || false,
         discordUsername: json.data?.discordUsername || discordTrimmed,
+        whatsappNumber: json.data?.whatsappNumber || formData.whatsappNumber.trim() || null,
       });
     } catch (err: any) {
       if (
@@ -164,6 +169,12 @@ export default function DiscordSubmissionsPage() {
                 <span>Status:</span>
                 <span className="text-emerald-400 font-semibold uppercase tracking-wider">Submitted</span>
               </div>
+              {submissionResult.whatsappNumber && (
+                <div className="flex items-center justify-between text-text-subtle">
+                  <span>WhatsApp:</span>
+                  <span className="text-text font-mono">{submissionResult.whatsappNumber}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between text-text-subtle">
                 <span>Recorded Version:</span>
                 <span className="text-text font-semibold">v{submissionResult.version}</span>
@@ -239,6 +250,28 @@ export default function DiscordSubmissionsPage() {
                 />
                 <p className="text-[11px] text-text-subtle">
                   Enter your exact Discord username. If updating, use the same username to automatically preserve and version your history.
+                </p>
+              </div>
+
+              {/* WhatsApp Number */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-mono font-semibold uppercase tracking-wider text-text flex items-center gap-1.5">
+                    <Phone className="w-4 h-4 text-emerald-400" />
+                    <span>WhatsApp Number</span>
+                    <span className="text-[10px] text-text-subtle font-normal lowercase">(optional)</span>
+                  </label>
+                  <span className="text-[11px] font-mono text-text-subtle">e.g. +1 234 567 8900</span>
+                </div>
+                <input
+                  type="tel"
+                  value={formData.whatsappNumber}
+                  onChange={(e) => setFormData({ ...formData, whatsappNumber: e.target.value })}
+                  placeholder="+1 234 567 8900"
+                  className="w-full rounded-md border border-border bg-surface-2 px-4 py-3 text-sm text-text placeholder:text-text-subtle focus:border-accent focus:outline-none font-mono"
+                />
+                <p className="text-[11px] text-text-subtle">
+                  Direct WhatsApp contact for campaign invitations, collaboration opportunities, and payout notifications.
                 </p>
               </div>
 
