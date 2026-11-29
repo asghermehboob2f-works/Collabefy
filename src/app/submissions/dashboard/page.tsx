@@ -168,11 +168,14 @@ export default function WebsiteSubmissionDashboardPage() {
   }
 
   const statusConfig = {
-    PENDING: { label: "PENDING REVIEW", color: "text-warning bg-warning/10 border-warning/30" },
-    UNDER_REVIEW: { label: "UNDER MODERATION", color: "text-accent bg-accent/10 border-accent/30" },
-    APPROVED: { label: "APPROVED CREATOR", color: "text-success bg-success/10 border-success/30" },
-    REJECTED: { label: "REVISION REQUESTED", color: "text-danger bg-danger/10 border-danger/30" },
-  }[submission?.status || "PENDING"];
+    NEW: { label: "SUBMITTED", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" },
+    VIEWED: { label: "SUBMITTED", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" },
+    SUBMITTED: { label: "SUBMITTED", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" },
+    PENDING: { label: "SUBMITTED", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" },
+    UNDER_REVIEW: { label: "SUBMITTED", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" },
+    APPROVED: { label: "SUBMITTED", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" },
+    REJECTED: { label: "SUBMITTED", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" },
+  }[submission?.status || "SUBMITTED"] || { label: "SUBMITTED", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" };
 
   return (
     <div className="py-12 sm:py-16">

@@ -161,8 +161,8 @@ export default function DiscordSubmissionsPage() {
 
             <div className="rounded-lg border border-border bg-surface-2 p-4 text-left text-xs font-mono space-y-2">
               <div className="flex items-center justify-between text-text-subtle">
-                <span>Verification Status:</span>
-                <span className="text-warning font-semibold">PENDING REVIEW</span>
+                <span>Status:</span>
+                <span className="text-emerald-400 font-semibold uppercase tracking-wider">Submitted</span>
               </div>
               <div className="flex items-center justify-between text-text-subtle">
                 <span>Recorded Version:</span>

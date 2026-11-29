@@ -34,6 +34,6 @@ export const discordSubmissionSchema = z.object({
 });
 
 export const reviewDiscordSubmissionSchema = z.object({
-  status: z.enum(["PENDING", "UNDER_REVIEW", "APPROVED", "REJECTED"]),
+  status: z.enum(["NEW", "VIEWED", "SUBMITTED", "PENDING", "UNDER_REVIEW", "APPROVED", "REJECTED"]).optional(),
   adminNotes: z.string().trim().max(2000).optional().or(z.literal("")),
 });

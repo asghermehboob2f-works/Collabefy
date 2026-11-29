@@ -60,7 +60,7 @@ export async function submitDiscord(req: Request, res: Response, next: NextFunct
           otherPlatformUrl: data.otherPlatformUrl?.trim() || null,
           additionalInfo: data.additionalInfo?.trim() || null,
           currentVersion: nextVersion,
-          status: "PENDING", // Resets to pending review on new version
+          status: "NEW", // Resets to new unviewed state on new version
           ipAddress: ip,
         },
       });
@@ -93,7 +93,7 @@ export async function submitDiscord(req: Request, res: Response, next: NextFunct
         otherPlatformUrl: data.otherPlatformUrl?.trim() || null,
         additionalInfo: data.additionalInfo?.trim() || null,
         currentVersion: 1,
-        status: "PENDING",
+        status: "NEW",
         ipAddress: ip,
       },
     });
@@ -142,7 +142,13 @@ export async function getAdminDiscordSubmissions(req: Request, res: Response): P
 
   const where: any = {};
   if (status && status !== "ALL") {
-    where.status = status;
+    if (status === "NEW") {
+      where.status = { in: ["NEW", "PENDING"] };
+    } else if (status === "VIEWED") {
+      where.status = { in: ["VIEWED", "UNDER_REVIEW", "APPROVED", "REJECTED"] };
+    } else {
+      where.status = status;
+    }
   }
   if (search && typeof search === "string" && search.trim() !== "") {
     const q = search.trim().toLowerCase();
@@ -224,7 +230,7 @@ export async function updateAdminDiscordSubmission(req: Request, res: Response):
   const updated = await prisma.discordSubmission.update({
     where: { id },
     data: {
-      status: data.status,
+      status: data.status !== undefined ? data.status : existing.status,
       adminNotes: data.adminNotes !== undefined ? data.adminNotes : existing.adminNotes,
       reviewedBy: req.user?.userId || "admin",
       reviewedAt: new Date(),

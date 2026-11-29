@@ -162,8 +162,9 @@ export default function AdminSubmissionsPage() {
               Moderation & Audits
             </span>
             {pendingCount > 0 && (
-              <span className="rounded bg-warning/20 border border-warning/30 px-2 py-0.5 text-[11px] font-mono text-warning font-semibold">
-                {pendingCount} Pending Review
+              <span className="rounded bg-blue-500/20 border border-blue-500/30 px-2 py-0.5 text-[11px] font-mono text-blue-400 font-semibold flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+                {pendingCount} New
               </span>
             )}
           </div>
