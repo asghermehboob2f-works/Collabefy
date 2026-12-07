@@ -51,15 +51,16 @@ export default function DiscordSubmissionsPage() {
       return;
     }
 
-    // Require at least one social media link
-    const hasSocialLink =
-      Boolean(formData.instagramUrl.trim()) ||
-      Boolean(formData.youtubeUrl.trim()) ||
-      Boolean(formData.tiktokUrl.trim()) ||
-      Boolean(formData.otherPlatformUrl.trim());
+    // Require at least 2 social media links
+    const socialLinkCount = [
+      formData.instagramUrl,
+      formData.youtubeUrl,
+      formData.tiktokUrl,
+      formData.otherPlatformUrl,
+    ].filter((u) => Boolean(u.trim())).length;
 
-    if (!hasSocialLink) {
-      setErrorMessage("Please provide at least one social media profile URL (Instagram, YouTube, TikTok, or Other).");
+    if (socialLinkCount < 2) {
+      setErrorMessage("Please provide at least 2 social media profile URLs (e.g. TikTok, YouTube, Instagram, or Other) to submit.");
       return;
     }
 
@@ -281,7 +282,14 @@ export default function DiscordSubmissionsPage() {
                   <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-text">
                     Creator Channels & Social Links
                   </h3>
-                  <span className="text-[11px] font-mono text-accent">At least 1 required</span>
+                  <span className="text-[11px] font-mono text-accent font-semibold">At least 2 required</span>
+                </div>
+
+                <div className="rounded-lg border border-accent/25 bg-accent/5 p-3 flex items-start gap-2.5 text-xs text-text-muted leading-relaxed">
+                  <Sparkles className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                  <span>
+                    Create at least 3 channels, link them, and post the same video on all of them to boost your chances of growth.
+                  </span>
                 </div>
 
                 {/* TikTok */}
