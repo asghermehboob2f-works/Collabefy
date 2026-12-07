@@ -21,7 +21,8 @@ export const registerSchema = z.object({
     .regex(/[0-9]/, "Password must contain at least one number"),
   passwordConfirmation: z.string().optional(),
   role: z.enum(["CREATOR", "BRAND"]).default("CREATOR"),
-  displayName: z.string().min(2, "Name must be at least 2 characters").optional(),
+  fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(100).optional(),
+  displayName: z.string().trim().min(2, "Name must be at least 2 characters").max(100).optional(),
   handle: z.string().min(2, "Handle must be at least 2 characters").optional(),
   companyName: z.string().min(2, "Company name must be at least 2 characters").optional(),
 });
@@ -38,6 +39,7 @@ export const loginSchema = z
   });
 
 export const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(2).max(100).optional(),
   displayName: z.string().min(2).optional(),
   avatarUrl: z.string().optional(),
   bio: z.string().max(500).optional(),
@@ -49,4 +51,18 @@ export const updateProfileSchema = z.object({
   logoUrl: z.string().optional(),
   website: z.string().url().optional().or(z.literal("")),
   industry: z.string().optional(),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(10, "Invalid reset token"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+    .regex(/[0-9]/, "Password must contain at least one number"),
+  passwordConfirmation: z.string().optional(),
 });

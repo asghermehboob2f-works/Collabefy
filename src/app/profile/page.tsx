@@ -18,6 +18,10 @@ import {
   DollarSign,
   Wallet,
   RefreshCw,
+  Copy,
+  Layers,
+  X,
+  Save,
 } from "lucide-react";
 import { PlatformType } from "@/types";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
@@ -28,6 +32,8 @@ interface UserProfile {
   role: string;
   status: string;
   creatorProfile?: {
+    creatorCode?: string | null;
+    fullName?: string | null;
     displayName: string;
     handle: string;
     bio?: string;
@@ -37,6 +43,32 @@ interface UserProfile {
     totalEarnings: number;
     totalViews: number;
     isVerified: boolean;
+  };
+}
+
+interface JoinedCampaign {
+  id: string;
+  campaignId: string;
+  creatorCode: string | null;
+  creatorName: string | null;
+  instagramUrl: string | null;
+  youtubeUrl: string | null;
+  tiktokUrl: string | null;
+  otherPlatform: string | null;
+  otherPlatformUrl: string | null;
+  additionalInfo: string | null;
+  status: string;
+  appliedAt: string;
+  updatedAt: string;
+  campaign: {
+    id: string;
+    title: string;
+    slug: string;
+    brandName: string;
+    brandLogoUrl: string | null;
+    coverImage: string | null;
+    status: string;
+    rewardRateCpm: number;
   };
 }
 
@@ -78,10 +110,25 @@ interface BalanceData {
 
 export default function ProfilePage() {
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [joinedCampaigns, setJoinedCampaigns] = useState<JoinedCampaign[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [balance, setBalance] = useState<BalanceData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"submissions" | "earnings" | "settings">("submissions");
+  const [activeTab, setActiveTab] = useState<"campaigns" | "submissions" | "earnings" | "settings">("campaigns");
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  // Manage campaign links modal state
+  const [editingParticipation, setEditingParticipation] = useState<JoinedCampaign | null>(null);
+  const [linkForm, setLinkForm] = useState({
+    instagramUrl: "",
+    youtubeUrl: "",
+    tiktokUrl: "",
+    otherPlatform: "",
+    otherPlatformUrl: "",
+    additionalInfo: "",
+  });
+  const [savingLinks, setSavingLinks] = useState(false);
+  const [linksError, setLinksError] = useState<string | null>(null);
 
   // Profile edit states
   const [bio, setBio] = useState("");
@@ -133,12 +180,14 @@ export default function ProfilePage() {
         }
       }
 
-      // Fetch Submissions and Finance
-      const [subsRes, balRes] = await Promise.all([
+      // Fetch Joined Campaigns, Submissions and Finance
+      const [partRes, subsRes, balRes] = await Promise.all([
+        apiGet<{ success: boolean; data: JoinedCampaign[] }>("/api/v1/participations/my").catch(() => ({ data: [] })),
         apiGet<{ success: boolean; data: Submission[] }>("/api/v1/submissions/my").catch(() => ({ data: [] })),
         apiGet<{ success: boolean; data: BalanceData }>("/api/v1/finance/balance").catch(() => ({ data: null })),
       ]);
 
+      if (partRes?.data) setJoinedCampaigns(partRes.data);
       if (subsRes?.data) setSubmissions(subsRes.data);
       if (balRes?.data) setBalance(balRes.data);
     } catch (err) {
@@ -255,9 +304,24 @@ export default function ProfilePage() {
                 )}
               </div>
               <div>
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <h1 className="text-xl sm:text-2xl font-bold text-text">{creatorName}</h1>
-                  <span className="rounded bg-accent/10 border border-accent/20 px-2 py-0.5 text-xs font-mono text-accent font-semibold uppercase">
+                  {user?.creatorProfile?.creatorCode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(user.creatorProfile!.creatorCode!);
+                        setCopiedCode(true);
+                        setTimeout(() => setCopiedCode(false), 2000);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded bg-accent/15 border border-accent/30 px-2.5 py-0.5 text-xs font-mono text-accent font-bold hover:bg-accent/20 transition-colors"
+                      title="Copy Permanent Creator ID"
+                    >
+                      <span>{user.creatorProfile.creatorCode}</span>
+                      {copiedCode ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  )}
+                  <span className="rounded bg-surface-2 border border-border px-2 py-0.5 text-xs font-mono text-text-subtle uppercase">
                     {user?.role || "CREATOR"}
                   </span>
                   {user?.creatorProfile?.isVerified && (
@@ -316,10 +380,20 @@ export default function ProfilePage() {
         </div>
 
         {/* Dashboard Tabs */}
-        <div className="flex border-b border-border mb-8">
+        <div className="flex border-b border-border mb-8 overflow-x-auto">
+          <button
+            onClick={() => setActiveTab("campaigns")}
+            className={`pb-3 px-4 text-sm font-medium whitespace-nowrap transition-colors border-b-2 -mb-px ${
+              activeTab === "campaigns"
+                ? "border-accent text-accent font-semibold"
+                : "border-transparent text-text-muted hover:text-text"
+            }`}
+          >
+            My Campaigns ({joinedCampaigns.length})
+          </button>
           <button
             onClick={() => setActiveTab("submissions")}
-            className={`pb-3 px-4 text-sm font-medium transition-colors border-b-2 -mb-px ${
+            className={`pb-3 px-4 text-sm font-medium whitespace-nowrap transition-colors border-b-2 -mb-px ${
               activeTab === "submissions"
                 ? "border-accent text-accent font-semibold"
                 : "border-transparent text-text-muted hover:text-text"
@@ -355,6 +429,265 @@ export default function ProfilePage() {
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
         </div>
+
+        {/* Tab 0: My Campaigns */}
+        {activeTab === "campaigns" && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-border bg-surface-1 overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-semibold text-text">My Joined Campaigns</h3>
+                  <span className="text-xs text-text-subtle">
+                    Manage your campaign participations and campaign-specific social media profiles.
+                  </span>
+                </div>
+                <button
+                  onClick={fetchData}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border bg-surface-2 text-xs font-mono text-text hover:bg-surface-3 transition-colors"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 text-accent" />
+                  <span>Refresh</span>
+                </button>
+              </div>
+
+              {joinedCampaigns.length === 0 ? (
+                <div className="p-12 text-center space-y-3">
+                  <Layers className="w-8 h-8 text-text-subtle mx-auto" />
+                  <p className="text-sm font-medium text-text">You haven&apos;t joined any campaigns yet</p>
+                  <p className="text-xs text-text-muted max-w-sm mx-auto">
+                    Browse active campaigns, click Join Campaign, and submit the social media channels you want to use for each campaign.
+                  </p>
+                  <Link
+                    href="/campaigns"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-accent-ink hover:opacity-95"
+                  >
+                    <span>Explore Campaigns</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              ) : (
+                <div className="divide-y divide-border/60">
+                  {joinedCampaigns.map((item) => {
+                    const canEditLinks =
+                      !["COMPLETED", "ARCHIVED", "CANCELLED"].includes(item.campaign.status) &&
+                      !["REJECTED", "COMPLETED", "WITHDRAWN"].includes(item.status);
+                    return (
+                      <div key={item.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-surface-2/30 transition-colors">
+                        <div className="flex items-start gap-4">
+                          <div className="w-20 h-12 rounded-lg overflow-hidden border border-border bg-surface-2 shrink-0">
+                            <img
+                              src={item.campaign.coverImage || "/placeholder.png"}
+                              alt={item.campaign.title}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                href={`/campaigns/${item.campaign.slug}`}
+                                className="font-semibold text-sm text-text hover:text-accent"
+                              >
+                                {item.campaign.title}
+                              </Link>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-accent/10 text-accent border border-accent/20">
+                                {item.status.replace("_", " ")}
+                              </span>
+                              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-surface-2 text-text-subtle border border-border">
+                                Campaign: {item.campaign.status}
+                              </span>
+                            </div>
+                            <div className="text-[11px] font-mono text-text-subtle">
+                              Joined {formatDate(item.appliedAt)} • Rate: {formatCurrency(item.campaign.rewardRateCpm)}/1k views
+                            </div>
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {item.instagramUrl && (
+                                <a href={item.instagramUrl} target="_blank" rel="noreferrer" className="px-2 py-0.5 rounded bg-pink-500/10 text-pink-400 border border-pink-500/20 text-[10px] font-mono hover:underline flex items-center gap-1">
+                                  <span>Instagram</span>
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              )}
+                              {item.youtubeUrl && (
+                                <a href={item.youtubeUrl} target="_blank" rel="noreferrer" className="px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] font-mono hover:underline flex items-center gap-1">
+                                  <span>YouTube</span>
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              )}
+                              {item.tiktokUrl && (
+                                <a href={item.tiktokUrl} target="_blank" rel="noreferrer" className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 text-[10px] font-mono hover:underline flex items-center gap-1">
+                                  <span>TikTok</span>
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              )}
+                              {item.otherPlatformUrl && (
+                                <a href={item.otherPlatformUrl} target="_blank" rel="noreferrer" className="px-2 py-0.5 rounded bg-surface-2 text-text border border-border text-[10px] font-mono hover:underline flex items-center gap-1">
+                                  <span>{item.otherPlatform || "Other"}</span>
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {canEditLinks && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingParticipation(item);
+                                setLinksError(null);
+                                setLinkForm({
+                                  instagramUrl: item.instagramUrl || "",
+                                  youtubeUrl: item.youtubeUrl || "",
+                                  tiktokUrl: item.tiktokUrl || "",
+                                  otherPlatform: item.otherPlatform || "",
+                                  otherPlatformUrl: item.otherPlatformUrl || "",
+                                  additionalInfo: item.additionalInfo || "",
+                                });
+                              }}
+                              className="px-3 py-1.5 rounded-md border border-border bg-surface-2 text-xs font-mono text-text hover:border-accent hover:text-accent transition-colors"
+                            >
+                              Manage Links
+                            </button>
+                          )}
+                          <Link
+                            href={`/campaigns/${item.campaign.slug}`}
+                            className="px-3 py-1.5 rounded-md bg-accent/10 border border-accent/20 text-xs font-mono text-accent hover:bg-accent/20 transition-colors"
+                          >
+                            View Campaign
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Manage Campaign Links Modal */}
+        {editingParticipation && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+            <div className="w-full max-w-lg rounded-xl border border-border bg-surface-1 p-6 shadow-2xl space-y-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <span className="text-[11px] font-mono text-accent uppercase">Campaign Social Links</span>
+                  <h4 className="text-base font-bold text-text">{editingParticipation.campaign.title}</h4>
+                </div>
+                <button
+                  onClick={() => setEditingParticipation(null)}
+                  className="p-1.5 rounded-md text-text-subtle hover:text-text hover:bg-surface-2"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {linksError && (
+                <div className="p-3 rounded-md border border-danger/40 bg-danger/10 text-xs text-danger">
+                  {linksError}
+                </div>
+              )}
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="font-mono text-text-subtle block mb-1">Instagram Profile URL</label>
+                  <input
+                    type="url"
+                    value={linkForm.instagramUrl}
+                    onChange={(e) => setLinkForm({ ...linkForm, instagramUrl: e.target.value })}
+                    placeholder="https://instagram.com/handle"
+                    className="w-full rounded-md border border-border bg-surface-2 px-3 py-2 font-mono text-text focus:border-accent focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-mono text-text-subtle block mb-1">YouTube Channel URL</label>
+                  <input
+                    type="url"
+                    value={linkForm.youtubeUrl}
+                    onChange={(e) => setLinkForm({ ...linkForm, youtubeUrl: e.target.value })}
+                    placeholder="https://youtube.com/@channel"
+                    className="w-full rounded-md border border-border bg-surface-2 px-3 py-2 font-mono text-text focus:border-accent focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-mono text-text-subtle block mb-1">TikTok Profile URL</label>
+                  <input
+                    type="url"
+                    value={linkForm.tiktokUrl}
+                    onChange={(e) => setLinkForm({ ...linkForm, tiktokUrl: e.target.value })}
+                    placeholder="https://tiktok.com/@handle"
+                    className="w-full rounded-md border border-border bg-surface-2 px-3 py-2 font-mono text-text focus:border-accent focus:outline-none"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-mono text-text-subtle block mb-1">Other Platform</label>
+                    <input
+                      type="text"
+                      value={linkForm.otherPlatform}
+                      onChange={(e) => setLinkForm({ ...linkForm, otherPlatform: e.target.value })}
+                      placeholder="e.g. X, Twitch"
+                      className="w-full rounded-md border border-border bg-surface-2 px-3 py-2 text-text focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-mono text-text-subtle block mb-1">Other URL</label>
+                    <input
+                      type="url"
+                      value={linkForm.otherPlatformUrl}
+                      onChange={(e) => setLinkForm({ ...linkForm, otherPlatformUrl: e.target.value })}
+                      placeholder="https://x.com/handle"
+                      className="w-full rounded-md border border-border bg-surface-2 px-3 py-2 font-mono text-text focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!confirm("Withdraw from this campaign?")) return;
+                    try {
+                      setSavingLinks(true);
+                      await apiPost(`/api/v1/participations/${editingParticipation.id}/withdraw`);
+                      setEditingParticipation(null);
+                      fetchData();
+                    } catch (err: any) {
+                      setLinksError(err.message);
+                    } finally {
+                      setSavingLinks(false);
+                    }
+                  }}
+                  className="px-3 py-2 rounded-md border border-danger/30 bg-danger/10 text-xs font-mono text-danger hover:bg-danger/20"
+                >
+                  Withdraw
+                </button>
+                <button
+                  type="button"
+                  disabled={savingLinks}
+                  onClick={async () => {
+                    setLinksError(null);
+                    try {
+                      setSavingLinks(true);
+                      await apiPatch(`/api/v1/participations/${editingParticipation.id}/links`, linkForm);
+                      setEditingParticipation(null);
+                      fetchData();
+                    } catch (err: any) {
+                      setLinksError(err.message || "Failed to update links");
+                    } finally {
+                      setSavingLinks(false);
+                    }
+                  }}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-accent text-accent-ink text-xs font-semibold hover:opacity-95 disabled:opacity-50"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingLinks ? "Saving..." : "Save Social Links"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Tab 1: Submissions */}
         {activeTab === "submissions" && (

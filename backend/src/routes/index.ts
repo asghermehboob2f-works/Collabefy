@@ -10,6 +10,7 @@ import cmsRoutes from "./cms.routes.js";
 import supportRoutes from "./support.routes.js";
 import adminRoutes from "./admin.routes.js";
 import mediaRoutes from "./media.routes.js";
+import participationRoutes from "./participation.routes.js";
 import { prisma } from "../database/prisma.js";
 
 const apiRouter = Router();
@@ -48,5 +49,6 @@ apiRouter.use("/cms", cmsRoutes);
 apiRouter.use("/support", supportRoutes);
 apiRouter.use("/admin", adminRoutes);
 apiRouter.use("/media", mediaRoutes);
+apiRouter.use("/participations", participationRoutes);
 
 export default apiRouter;

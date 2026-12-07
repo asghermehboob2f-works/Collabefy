@@ -6,6 +6,7 @@ import { Campaign, LeaderboardEntry } from "@/types";
 import { formatCurrency, formatDaysRemaining, formatNumber } from "@/lib/utils";
 import { PlatformIcon } from "./PlatformIcons";
 import { CampaignApplyModal } from "./CampaignApplyModal";
+import { CampaignJoinModal } from "./CampaignJoinModal";
 import {
   ArrowLeft,
   Music2,
@@ -653,10 +654,17 @@ export function CampaignDetailView({
                 </div>
               </div>
 
-              {/* Primary Action Button: Opens CampaignApplyModal */}
+              {/* Primary Action Buttons: Join Campaign + Submit Content */}
               <div className="pt-2 space-y-2.5">
                 {statusMap.canJoin ? (
                   <>
+                    <CampaignJoinModal
+                      campaignId={campaign.id}
+                      campaignSlug={campaign.slug}
+                      campaignTitle={campaign.title}
+                      platforms={campaign.platforms}
+                    />
+
                     <CampaignApplyModal
                       campaignId={campaign.id}
                       campaignTitle={campaign.title}

@@ -30,7 +30,7 @@ const safeEnv = {
 // 1. Sync Database Schema & Generate Prisma Client
 console.log("⚙️  [1/3] Synchronizing Prisma DB Schema & Generating Client...");
 try {
-  execSync("node node_modules/prisma/build/index.js db push --skip-generate", {
+  execSync("node node_modules/prisma/build/index.js db push --skip-generate --accept-data-loss", {
     cwd: backendDir,
     stdio: "inherit",
     env: safeEnv,

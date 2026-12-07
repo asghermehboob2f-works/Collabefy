@@ -10,8 +10,13 @@ import {
   clearAuthCookies,
   verifyRefreshToken,
 } from "../utils/jwt.js";
-import { registerSchema, loginSchema, updateProfileSchema } from "../validators/auth.validator.js";
+import { registerSchema, loginSchema, updateProfileSchema, forgotPasswordSchema, resetPasswordSchema } from "../validators/auth.validator.js";
 import { logAdminActivity } from "../middleware/auditLogger.js";
+import {
+  generateNextCreatorCode,
+  ensureCreatorProfileAndCode,
+  logAccountActivity,
+} from "../utils/creatorId.js";
 
 export async function register(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -55,36 +60,68 @@ export async function register(req: Request, res: Response, next: NextFunction):
 
   const passwordHash = await hashPassword(data.password);
 
-  const user = await prisma.user.create({
-    data: {
-      email: cleanEmail,
-      username: normalizedUsername,
-      passwordHash,
-      role: data.role,
-      status: "ACTIVE",
-      creatorProfile:
-        data.role === "CREATOR"
-          ? {
-              create: {
-                displayName: data.displayName || data.username || data.email.split("@")[0],
-                handle: data.handle || normalizedUsername,
-              },
-            }
-          : undefined,
-      brandProfile:
-        data.role === "BRAND"
-          ? {
-              create: {
-                companyName: data.companyName || "My Brand",
-              },
-            }
-          : undefined,
-    },
-    include: {
-      creatorProfile: true,
-      brandProfile: true,
-      adminProfile: true,
-    },
+  const user = await prisma.$transaction(async (tx) => {
+    let creatorCode: string | null = null;
+    let uniqueHandle = (data.handle || normalizedUsername).toLowerCase().replace(/[^a-z0-9_]/g, "");
+    if (!uniqueHandle || uniqueHandle.length < 2) {
+      uniqueHandle = `creator_${Date.now().toString().slice(-5)}`;
+    }
+
+    if (data.role === "CREATOR") {
+      creatorCode = await generateNextCreatorCode(tx);
+      const existingHandle = await tx.creatorProfile.findUnique({
+        where: { handle: uniqueHandle },
+        select: { id: true },
+      });
+      if (existingHandle) {
+        uniqueHandle = `${uniqueHandle}_${Math.floor(100 + Math.random() * 900)}`;
+      }
+    }
+
+    const createdUser = await tx.user.create({
+      data: {
+        email: cleanEmail,
+        username: normalizedUsername,
+        passwordHash,
+        role: data.role,
+        status: "ACTIVE",
+        lastLoginAt: new Date(),
+        creatorProfile:
+          data.role === "CREATOR"
+            ? {
+                create: {
+                  creatorCode,
+                  fullName: data.fullName || data.displayName || data.username || data.email.split("@")[0],
+                  displayName: data.displayName || data.fullName || data.username || data.email.split("@")[0],
+                  handle: uniqueHandle,
+                },
+              }
+            : undefined,
+        brandProfile:
+          data.role === "BRAND"
+            ? {
+                create: {
+                  companyName: data.companyName || "My Brand",
+                },
+              }
+            : undefined,
+      },
+      include: {
+        creatorProfile: true,
+        brandProfile: true,
+        adminProfile: true,
+      },
+    });
+
+    return createdUser;
+  });
+
+  await logAccountActivity({
+    userId: user.id,
+    creatorCode: user.creatorProfile?.creatorCode,
+    action: "ACCOUNT_REGISTERED",
+    details: { email: user.email, role: user.role },
+    req,
   });
 
   const payload = { userId: user.id, email: user.email, role: user.role };
@@ -209,10 +246,26 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
       return;
     }
 
+    // Ensure legacy creator has a permanent Creator ID
+    if (user.role === "CREATOR" && !user.creatorProfile?.creatorCode) {
+      await ensureCreatorProfileAndCode(user.id);
+      user = (await prisma.user.findUnique({
+        where: { id: user.id },
+        include: { creatorProfile: true, brandProfile: true, adminProfile: true },
+      }))!;
+    }
+
     // Update last login
     await prisma.user.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
+    });
+
+    await logAccountActivity({
+      userId: user.id,
+      creatorCode: user.creatorProfile?.creatorCode,
+      action: "LOGIN_SUCCESS",
+      req,
     });
 
     const payload = { userId: user.id, email: user.email, role: user.role };
@@ -358,7 +411,7 @@ export async function getMe(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const user = await prisma.user.findUnique({
+  let user = await prisma.user.findUnique({
     where: { id: req.user.userId },
     include: {
       creatorProfile: true,
@@ -375,14 +428,25 @@ export async function getMe(req: Request, res: Response): Promise<void> {
     return;
   }
 
+  if (user.role === "CREATOR" && !user.creatorProfile?.creatorCode) {
+    await ensureCreatorProfileAndCode(user.id);
+    user = (await prisma.user.findUnique({
+      where: { id: user.id },
+      include: { creatorProfile: true, brandProfile: true, adminProfile: true },
+    }))!;
+  }
+
   res.json({
     success: true,
     data: {
       user: {
         id: user.id,
         email: user.email,
+        username: user.username,
         role: user.role,
         status: user.status,
+        isEmailVerified: user.isEmailVerified,
+        createdAt: user.createdAt,
         lastLoginAt: user.lastLoginAt,
         creatorProfile: user.creatorProfile,
         brandProfile: user.brandProfile,
@@ -404,6 +468,7 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
     const updated = await prisma.creatorProfile.update({
       where: { userId: req.user.userId },
       data: {
+        fullName: data.fullName,
         displayName: data.displayName,
         avatarUrl: data.avatarUrl,
         bio: data.bio,
@@ -412,6 +477,12 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
         socialAccounts: data.socialAccounts,
         portfolioLinks: data.portfolioLinks,
       },
+    });
+    await logAccountActivity({
+      userId: req.user.userId,
+      creatorCode: updated.creatorCode,
+      action: "PROFILE_UPDATED",
+      req,
     });
     res.json({ success: true, data: updated });
     return;
@@ -432,4 +503,119 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
   }
 
   res.json({ success: true, message: "Profile updated" });
+}
+
+export async function forgotPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { email } = forgotPasswordSchema.parse(req.body);
+    const cleanEmail = email.toLowerCase().trim();
+
+    const user = await prisma.user.findUnique({
+      where: { email: cleanEmail },
+      include: { creatorProfile: true },
+    });
+
+    if (user && user.status !== "SUSPENDED") {
+      const rawToken = crypto.randomBytes(32).toString("hex");
+      const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+
+      await prisma.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt,
+        },
+      });
+
+      await logAccountActivity({
+        userId: user.id,
+        creatorCode: user.creatorProfile?.creatorCode,
+        action: "PASSWORD_RESET_REQUESTED",
+        req,
+      });
+    }
+
+    // Generic response to prevent email enumeration
+    res.json({
+      success: true,
+      message: "If an account exists for that email, a password reset link has been dispatched.",
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resetPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const data = resetPasswordSchema.parse(req.body);
+    if (data.passwordConfirmation && data.password !== data.passwordConfirmation) {
+      res.status(400).json({
+        success: false,
+        error: { code: "PASSWORD_MISMATCH", message: "Passwords do not match" },
+      });
+      return;
+    }
+
+    const tokenHash = crypto.createHash("sha256").update(data.token).digest("hex");
+    const resetRecord = await prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      include: { user: { include: { creatorProfile: true } } },
+    });
+
+    if (!resetRecord || resetRecord.usedAt || resetRecord.expiresAt < new Date()) {
+      res.status(400).json({
+        success: false,
+        error: { code: "INVALID_OR_EXPIRED_TOKEN", message: "Reset token is invalid or has expired." },
+      });
+      return;
+    }
+
+    const newHash = await hashPassword(data.password);
+
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: resetRecord.userId },
+        data: { passwordHash: newHash },
+      });
+      await tx.passwordResetToken.update({
+        where: { id: resetRecord.id },
+        data: { usedAt: new Date() },
+      });
+      // Revoke all active refresh tokens on password change
+      await tx.refreshToken.updateMany({
+        where: { userId: resetRecord.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    });
+
+    await logAccountActivity({
+      userId: resetRecord.userId,
+      creatorCode: resetRecord.user.creatorProfile?.creatorCode,
+      action: "PASSWORD_CHANGED",
+      req,
+    });
+
+    res.json({
+      success: true,
+      message: "Password has been reset successfully. You may now sign in.",
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getMyActivity(req: Request, res: Response): Promise<void> {
+  if (!req.user) {
+    res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "Not authenticated" } });
+    return;
+  }
+
+  const activities = await prisma.accountActivity.findMany({
+    where: { userId: req.user.userId },
+    orderBy: { createdAt: "desc" },
+    take: 30,
+  });
+
+  res.json({ success: true, data: activities });
 }

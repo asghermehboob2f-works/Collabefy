@@ -7,6 +7,7 @@ import { ArrowRight, AlertTriangle, CheckCircle2 } from "lucide-react";
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
+    fullName: "",
     name: "",
     username: "",
     email: "",
@@ -40,7 +41,8 @@ export default function RegisterPage() {
           password: formData.password,
           passwordConfirmation: formData.passwordConfirmation,
           role: "CREATOR",
-          displayName: formData.name.trim() || sanitizedUsername,
+          fullName: formData.fullName.trim() || formData.name.trim() || sanitizedUsername,
+          displayName: formData.name.trim() || formData.fullName.trim() || sanitizedUsername,
           handle: sanitizedUsername.toLowerCase().replace(/[^a-z0-9_]/g, ""),
         }),
       });
@@ -112,18 +114,34 @@ export default function RegisterPage() {
 
         <div className="rounded-xl border border-border bg-surface-1 p-6 sm:p-8 space-y-5 shadow-xl">
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="text-xs font-mono text-text-subtle uppercase block mb-1">
-                Display Name
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g. Maya Lin"
-                className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-sm text-text placeholder:text-text-subtle focus:border-accent focus:outline-none"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-mono text-text-subtle uppercase block mb-1">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.fullName}
+                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                  placeholder="e.g. Maya Lin"
+                  className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-sm text-text placeholder:text-text-subtle focus:border-accent focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-mono text-text-subtle uppercase block mb-1">
+                  Creator Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="e.g. MayaCreates"
+                  className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-sm text-text placeholder:text-text-subtle focus:border-accent focus:outline-none"
+                />
+              </div>
             </div>
 
             <div>

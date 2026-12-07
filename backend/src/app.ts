@@ -8,6 +8,7 @@ import apiRouter from "./routes/index.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { generalRateLimiter } from "./middleware/rateLimiter.js";
 import { UPLOAD_ROOT, ensureUploadDirectories } from "./services/media.service.js";
+import { backfillExistingCreators } from "./utils/creatorId.js";
 
 export function createApp(): Express {
   const app = express();
@@ -80,6 +81,9 @@ export function createApp(): Express {
   // 5b. Serve static uploads from persistent managed UPLOAD_ROOT first, with legacy fallbacks
   ensureUploadDirectories().catch((err) =>
     console.warn("[MEDIA_INIT_WARN] Failed to ensure upload directories:", err?.message)
+  );
+  backfillExistingCreators().catch((err) =>
+    console.warn("[CREATOR_BACKFILL_WARN] Failed to backfill creator IDs:", err?.message)
   );
   app.use(
     "/uploads",

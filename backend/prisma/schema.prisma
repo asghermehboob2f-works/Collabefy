@@ -36,6 +36,11 @@ model User {
   notifications    Notification[]
   auditLogs        AdminAuditLog[]
   refreshTokens    RefreshToken[]
+  accountActivities AccountActivity[]
+  passwordResetTokens PasswordResetToken[]
+
+  @@index([role])
+  @@index([status])
 }
 
 model RefreshToken {
@@ -63,6 +68,8 @@ model AdminProfile {
 model CreatorProfile {
   id             String   @id @default(cuid())
   userId         String   @unique
+  creatorCode    String?  @unique // Permanent public Creator ID e.g. CLB-100001
+  fullName       String?
   displayName    String
   handle         String   @unique
   avatarUrl      String?
@@ -132,20 +139,33 @@ model Campaign {
 }
 
 model CampaignApplication {
-  id            String            @id @default(cuid())
-  campaignId    String
-  creatorId     String
-  status        String            @default("PENDING") // PENDING, APPROVED, REJECTED
-  pitchText     String?
-  internalNotes String?
-  appliedAt     DateTime          @default(now())
-  reviewedAt    DateTime?
-  reviewedBy    String?
+  id               String            @id @default(cuid())
+  campaignId       String
+  creatorId        String
+  creatorCode      String?           // Permanent CLB-XXXXXX Creator ID
+  creatorName      String?
+  instagramUrl     String?
+  youtubeUrl       String?
+  tiktokUrl        String?
+  otherPlatform    String?
+  otherPlatformUrl String?
+  additionalInfo   String?
+  status           String            @default("PENDING_REVIEW") // PENDING_REVIEW, APPROVED, REJECTED, ACTIVE, COMPLETED, WITHDRAWN
+  pitchText        String?
+  internalNotes    String?
+  appliedAt        DateTime          @default(now())
+  updatedAt        DateTime          @default(now()) @updatedAt
+  reviewedAt       DateTime?
+  reviewedBy       String?
 
-  campaign      Campaign          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  creator       User              @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  campaign         Campaign          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  creator          User              @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 
   @@unique([campaignId, creatorId])
+  @@index([campaignId])
+  @@index([creatorId])
+  @@index([creatorCode])
+  @@index([status])
 }
 
 model ContentSubmission {
@@ -389,5 +409,38 @@ model ManagedMedia {
   lastError      String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+model AccountActivity {
+  id              String   @id @default(cuid())
+  userId          String
+  creatorCode     String?
+  action          String
+  campaignId      String?
+  participationId String?
+  details         String?
+  ipAddress       String?
+  userAgent       String?
+  createdAt       DateTime @default(now())
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([creatorCode])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
