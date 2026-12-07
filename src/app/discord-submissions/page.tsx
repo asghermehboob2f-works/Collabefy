@@ -31,6 +31,7 @@ export default function DiscordSubmissionsPage() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showTip, setShowTip] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submissionResult, setSubmissionResult] = useState<{
     success: boolean;
@@ -278,19 +279,31 @@ export default function DiscordSubmissionsPage() {
 
               {/* Social Channels Section */}
               <div className="pt-2 border-t border-border space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-text">
                     Creator Channels & Social Links
                   </h3>
-                  <span className="text-[11px] font-mono text-accent font-semibold">At least 2 required</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowTip((prev) => !prev)}
+                      className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[11px] font-mono text-accent hover:bg-accent/20 transition-colors"
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      <span>Tip</span>
+                    </button>
+                    <span className="text-[11px] font-mono text-accent font-semibold">At least 2 required</span>
+                  </div>
                 </div>
 
-                <div className="rounded-lg border border-accent/25 bg-accent/5 p-3 flex items-start gap-2.5 text-xs text-text-muted leading-relaxed">
-                  <Sparkles className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-                  <span>
-                    Create at least 3 channels, link them, and post the same video on all of them to boost your chances of growth.
-                  </span>
-                </div>
+                {showTip && (
+                  <div className="rounded-md border border-accent/20 bg-accent/5 px-3 py-2 flex items-center gap-2 text-[11px] text-text-muted leading-snug">
+                    <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" />
+                    <span>
+                      Create at least 3 channels, link them, and post the same video on all of them to boost your chances of growth.
+                    </span>
+                  </div>
+                )}
 
                 {/* TikTok */}
                 <div className="space-y-1.5">
