@@ -160,7 +160,7 @@ export function normalizeCampaign(c: any): Campaign {
     payableViews: Number(c.payableViews ?? verifiedViews),
     approvedClips,
     activeCreators,
-    discordInviteUrl: c.discordInviteUrl || "https://discord.gg/QmGayUXXD",
+    discordInviteUrl: c.discordInviteUrl || "https://discord.gg/Bug4pdk8T4",
     discordChannelName: c.discordChannel || c.discordChannelName || "#campaign",
     externalAppUrl: c.externalAppUrl,
     leaderboardEnabled: c.leaderboardEnabled ?? true,
