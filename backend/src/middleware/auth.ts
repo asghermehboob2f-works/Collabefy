@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { verifyAccessToken, TokenPayload } from "../utils/jwt.js";
+import { verifyAccessToken, verifyAdminAccessToken, TokenPayload } from "../utils/jwt.js";
 import { prisma } from "../database/prisma.js";
 
 export interface AuthenticatedUser extends TokenPayload {
@@ -16,14 +16,16 @@ declare global {
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const token =
-    req.cookies?.collabefy_access ||
-    (req.headers.authorization?.startsWith("Bearer ")
-      ? req.headers.authorization.substring(7)
-      : null) ||
-    (typeof req.query?.token === "string" ? req.query.token : null);
+  const bearerToken = req.headers.authorization?.startsWith("Bearer ")
+    ? req.headers.authorization.substring(7)
+    : null;
+  const queryToken = typeof req.query?.token === "string" ? req.query.token : null;
+  const userCookieToken = req.cookies?.collabefy_access || null;
+  const adminCookieToken = req.cookies?.collabefy_admin_token || null;
 
-  if (!token) {
+  const candidateToken = bearerToken || queryToken || userCookieToken || adminCookieToken;
+
+  if (!candidateToken) {
     res.status(401).json({
       success: false,
       error: {
@@ -34,25 +36,11 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     return;
   }
 
-  const payload = verifyAccessToken(token);
-  if (!payload) {
-    if (token.startsWith("adm_env_") || token.startsWith("adm_")) {
-      const superAdminUser = await prisma.user.findFirst({
-        where: { role: "SUPER_ADMIN" },
-        select: { id: true, email: true, role: true, status: true },
-      });
-      if (superAdminUser) {
-        req.user = {
-          userId: superAdminUser.id,
-          email: superAdminUser.email,
-          role: superAdminUser.role,
-          status: superAdminUser.status,
-        };
-        next();
-        return;
-      }
-    }
+  // Strictly verify against either the user realm or admin realm (never trust unverified prefixes)
+  const payload =
+    verifyAccessToken(candidateToken) || verifyAdminAccessToken(candidateToken);
 
+  if (!payload) {
     res.status(401).json({
       success: false,
       error: {
@@ -95,6 +83,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     userId: user.id,
     email: user.email,
     role: user.role,
+    realm: payload.realm,
     status: user.status,
   };
 

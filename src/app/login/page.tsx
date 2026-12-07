@@ -6,8 +6,6 @@ import { useSearchParams } from "next/navigation";
 import { siteConfig } from "@/site.config";
 import { ArrowRight, AlertTriangle } from "lucide-react";
 
-const ADMIN_ROLES = ["SUPER_ADMIN", "ADMIN", "CAMPAIGN_MANAGER", "FINANCE_MANAGER", "SUPPORT_MANAGER"];
-
 export default function LoginPage() {
   return (
     <Suspense fallback={<div className="min-h-[80vh] flex items-center justify-center"><span className="text-xs font-mono text-text-subtle">Loading login portal...</span></div>}>
@@ -30,7 +28,7 @@ function LoginForm() {
     setIsLoading(true);
 
     try {
-      // Authenticate with the real backend database
+      // Authenticate exclusively as Creator/Brand via user login endpoint
       const res = await fetch("/api/v1/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -61,44 +59,22 @@ function LoginForm() {
       const user = data?.data?.user;
       const accessToken = data?.data?.accessToken;
 
-      if (!user) {
+      if (!user || !accessToken) {
         setError("Invalid server response. Please try again.");
         setIsLoading(false);
         return;
       }
 
-      const userRole = user.role?.toUpperCase();
-      const isAdmin = ADMIN_ROLES.includes(userRole);
-
       if (typeof window !== "undefined") {
-        if (isAdmin) {
-          // Administrator Account: establish admin cookies & local session
-          localStorage.setItem("collabefy_role", user.role.toLowerCase());
-          localStorage.setItem("collabefy_admin_token", accessToken);
-          localStorage.setItem("collabefy_email", user.email);
-          localStorage.setItem("collabefy_user", JSON.stringify(user));
+        localStorage.setItem("collabefy_role", user.role.toLowerCase());
+        localStorage.setItem("collabefy_token", accessToken);
+        localStorage.setItem("collabefy_email", user.email);
+        localStorage.setItem("collabefy_user", JSON.stringify(user));
+        localStorage.removeItem("collabefy_admin_token");
 
-          // Set Next.js middleware cookies
-          await fetch("/api/auth/admin", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: email.trim(), password }),
-          }).catch(() => null);
-
-          window.location.href = "/admin";
-          return;
-        } else {
-          // Standard Creator / Brand Account
-          localStorage.setItem("collabefy_role", user.role.toLowerCase());
-          localStorage.setItem("collabefy_token", accessToken);
-          localStorage.setItem("collabefy_email", user.email);
-          localStorage.setItem("collabefy_user", JSON.stringify(user));
-          // Clean up any stale admin token
-          localStorage.removeItem("collabefy_admin_token");
-
-          window.location.href = redirectTo;
-          return;
-        }
+        const safeRedirect = redirectTo.startsWith("/admin") ? "/profile" : redirectTo;
+        window.location.href = safeRedirect;
+        return;
       }
     } catch {
       setError("Server is busy please open a ticket 🎟️ from support section");

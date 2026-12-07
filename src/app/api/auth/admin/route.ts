@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
   const { allowed, resetInMs } = checkRateLimit(`admin:login:${ip}`, 10, 15 * 60 * 1000);
   if (!allowed) return rateLimitResponse(resetInMs);
 
-  let body: { email?: string; password?: string; securityKey?: string };
+  let body: { email?: string; password?: string };
   try {
     body = await request.json();
   } catch {
@@ -19,47 +19,41 @@ export async function POST(request: NextRequest) {
   }
 
   const { email = "", password = "" } = body;
-  const envAdminEmail = process.env.ADMIN_EMAIL || process.env.ADMIN_ID || "admin@collabefy.com";
-  const envAdminPassword = process.env.ADMIN_PASSWORD || "CollabefyAdmin2026!";
-
-  const isDirectEnvMatch =
-    (email.trim().toLowerCase() === envAdminEmail.toLowerCase() ||
-      email.trim().toLowerCase() === "admin") &&
-    password === envAdminPassword;
 
   try {
-    // Authenticate with the real backend API
-    const backendRes = await fetch(`${BACKEND_URL}/api/v1/auth/login`, {
+    // Authenticate exclusively against the dedicated Admin Login endpoint
+    const backendRes = await fetch(`${BACKEND_URL}/api/v1/auth/admin/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: email.trim(), password }),
-    }).catch(() => null);
+    });
 
-    let user: any = null;
-    let token: string = "";
+    const data = await backendRes.json().catch(() => ({}));
 
-    if (backendRes && backendRes.ok) {
-      const data = await backendRes.json();
-      user = data.data?.user;
-      token = data.data?.accessToken;
-    } else if (isDirectEnvMatch) {
-      // Fallback direct match using configured environment credentials
-      user = {
-        id: "usr-admin-env",
-        email: envAdminEmail,
-        role: "SUPER_ADMIN",
-        adminProfile: { department: "Executive Management" },
-      };
-      token = `adm_env_${Date.now()}`;
-    } else {
-      const errData = backendRes ? await backendRes.json().catch(() => ({})) : null;
+    if (!backendRes.ok) {
       return NextResponse.json(
-        { error: errData?.error?.message || "Invalid credentials. Access denied." },
-        { status: backendRes?.status || 401 }
+        { error: data?.error?.message || "Invalid administrator credentials. Access denied." },
+        { status: backendRes.status || 401 }
       );
     }
 
-    const allowedAdminRoles = ["SUPER_ADMIN", "ADMIN", "CAMPAIGN_MANAGER", "FINANCE_MANAGER", "SUPPORT_MANAGER"];
+    const user = data.data?.user;
+    const token = data.data?.accessToken;
+
+    if (!user || !token) {
+      return NextResponse.json(
+        { error: "Invalid authentication response from server." },
+        { status: 500 }
+      );
+    }
+
+    const allowedAdminRoles = [
+      "SUPER_ADMIN",
+      "ADMIN",
+      "CAMPAIGN_MANAGER",
+      "FINANCE_MANAGER",
+      "SUPPORT_MANAGER",
+    ];
     if (!allowedAdminRoles.includes(user.role)) {
       return NextResponse.json(
         { error: "Access denied. Account does not have administrative clearance." },
@@ -78,7 +72,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Set secure cookies for admin authentication
+    // Set isolated admin-only cookies (never set creator collabefy_access cookie)
     const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -89,7 +83,6 @@ export async function POST(request: NextRequest) {
 
     response.cookies.set("collabefy_role", user.role.toLowerCase(), cookieOptions);
     response.cookies.set("collabefy_admin_token", token, cookieOptions);
-    response.cookies.set("collabefy_access", token, cookieOptions);
 
     return response;
   } catch (err: any) {
@@ -102,10 +95,10 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE() {
+  await fetch(`${BACKEND_URL}/api/v1/auth/admin/logout`, { method: "POST" }).catch(() => null);
   const response = NextResponse.json({ success: true, message: "Admin session destroyed" });
   response.cookies.delete("collabefy_role");
   response.cookies.delete("collabefy_admin_token");
-  response.cookies.delete("collabefy_access");
-  response.cookies.delete("collabefy_refresh");
+  response.cookies.delete("collabefy_admin_refresh");
   return response;
 }

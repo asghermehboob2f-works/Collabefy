@@ -48,9 +48,10 @@ function AdminLoginForm() {
         const authData = await res.json().catch(() => ({}));
         if (typeof window !== "undefined") {
           localStorage.setItem("collabefy_role", authData.user?.role?.toLowerCase() || "admin");
-          localStorage.setItem("collabefy_admin_token", authData.token || `adm_${Date.now()}`);
+          localStorage.setItem("collabefy_admin_token", authData.token || "");
           localStorage.setItem("collabefy_email", authData.user?.email || email);
           localStorage.setItem("collabefy_user", JSON.stringify(authData.user || {}));
+          localStorage.removeItem("collabefy_token");
         }
         // Strict admin redirect: always open the genuine /admin dashboard
         const target = redirectTo && redirectTo.startsWith("/admin") && redirectTo !== "/admin/login" ? redirectTo : "/admin";

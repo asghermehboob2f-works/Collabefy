@@ -5,9 +5,13 @@ import { config } from "../config/env.js";
 import { hashPassword, comparePassword } from "../utils/password.js";
 import {
   generateAccessToken,
+  generateAdminAccessToken,
   generateRefreshToken,
+  generateAdminRefreshToken,
   setAuthCookies,
+  setAdminAuthCookies,
   clearAuthCookies,
+  clearAdminAuthCookies,
   verifyRefreshToken,
 } from "../utils/jwt.js";
 import { registerSchema, loginSchema, updateProfileSchema, forgotPasswordSchema, resetPasswordSchema } from "../validators/auth.validator.js";
@@ -169,7 +173,120 @@ export async function register(req: Request, res: Response, next: NextFunction):
   }
 }
 
+const ADMIN_ROLES_SET = new Set([
+  "SUPER_ADMIN",
+  "ADMIN",
+  "CAMPAIGN_MANAGER",
+  "FINANCE_MANAGER",
+  "SUPPORT_MANAGER",
+]);
+
 export async function login(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const parsed = loginSchema.parse(req.body);
+    const identifier = (parsed.username || parsed.email || "").trim().replace(/^["']|["']$/g, "").toLowerCase();
+    const password = parsed.password;
+
+    let user = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: identifier },
+          { username: identifier },
+        ],
+      },
+      include: {
+        creatorProfile: true,
+        brandProfile: true,
+      },
+    });
+
+    // Strictly reject admin accounts from the public user login endpoint
+    if (!user || ADMIN_ROLES_SET.has(user.role)) {
+      res.status(401).json({
+        success: false,
+        error: { code: "INVALID_CREDENTIALS", message: "Invalid email or password" },
+      });
+      return;
+    }
+
+    if (user.status === "SUSPENDED") {
+      res.status(403).json({
+        success: false,
+        error: { code: "ACCOUNT_SUSPENDED", message: "This account has been suspended" },
+      });
+      return;
+    }
+
+    const isPasswordValid = await comparePassword(password, user.passwordHash);
+    if (!isPasswordValid) {
+      res.status(401).json({
+        success: false,
+        error: { code: "INVALID_CREDENTIALS", message: "Invalid email or password" },
+      });
+      return;
+    }
+
+    // Ensure legacy creator has a permanent Creator ID
+    if (user.role === "CREATOR" && !user.creatorProfile?.creatorCode) {
+      await ensureCreatorProfileAndCode(user.id);
+      user = (await prisma.user.findUnique({
+        where: { id: user.id },
+        include: { creatorProfile: true, brandProfile: true },
+      }))!;
+    }
+
+    // Update last login
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    });
+
+    await logAccountActivity({
+      userId: user.id,
+      creatorCode: user.creatorProfile?.creatorCode,
+      action: "LOGIN_SUCCESS",
+      req,
+    });
+
+    const payload = { userId: user.id, email: user.email, role: user.role, realm: "user" as const };
+    const accessToken = generateAccessToken(payload);
+    const { token: refreshToken, hash: refreshHash } = generateRefreshToken(payload);
+
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7);
+    await prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: refreshHash,
+        expiresAt,
+        ipAddress: (req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress,
+        userAgent: req.headers["user-agent"],
+      },
+    });
+
+    setAuthCookies(res, accessToken, refreshToken);
+
+    res.json({
+      success: true,
+      data: {
+        user: {
+          id: user.id,
+          email: user.email,
+          username: user.username,
+          role: user.role,
+          status: user.status,
+          creatorProfile: user.creatorProfile,
+          brandProfile: user.brandProfile,
+        },
+        accessToken,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminLogin(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const parsed = loginSchema.parse(req.body);
     const identifier = (parsed.username || parsed.email || "").trim().replace(/^["']|["']$/g, "").toLowerCase();
@@ -192,8 +309,6 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
         ],
       },
       include: {
-        creatorProfile: true,
-        brandProfile: true,
         adminProfile: true,
       },
     });
@@ -215,8 +330,6 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
           },
         },
         include: {
-          creatorProfile: true,
-          brandProfile: true,
           adminProfile: true,
         },
       });
@@ -225,7 +338,16 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
     if (!user) {
       res.status(401).json({
         success: false,
-        error: { code: "INVALID_CREDENTIALS", message: "Invalid email or password" },
+        error: { code: "INVALID_CREDENTIALS", message: "Invalid administrator credentials." },
+      });
+      return;
+    }
+
+    // Strictly reject non-admin accounts (CREATOR / BRAND) from the Admin Portal
+    if (!ADMIN_ROLES_SET.has(user.role)) {
+      res.status(403).json({
+        success: false,
+        error: { code: "FORBIDDEN", message: "Access denied. Administrative clearance required." },
       });
       return;
     }
@@ -233,7 +355,7 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
     if (user.status === "SUSPENDED") {
       res.status(403).json({
         success: false,
-        error: { code: "ACCOUNT_SUSPENDED", message: "This account has been suspended" },
+        error: { code: "ACCOUNT_SUSPENDED", message: "This administrator account has been suspended." },
       });
       return;
     }
@@ -246,36 +368,19 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
     if (!isPasswordValid) {
       res.status(401).json({
         success: false,
-        error: { code: "INVALID_CREDENTIALS", message: "Invalid email or password" },
+        error: { code: "INVALID_CREDENTIALS", message: "Invalid administrator credentials." },
       });
       return;
     }
 
-    // Ensure legacy creator has a permanent Creator ID
-    if (user.role === "CREATOR" && !user.creatorProfile?.creatorCode) {
-      await ensureCreatorProfileAndCode(user.id);
-      user = (await prisma.user.findUnique({
-        where: { id: user.id },
-        include: { creatorProfile: true, brandProfile: true, adminProfile: true },
-      }))!;
-    }
-
-    // Update last login
     await prisma.user.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
     });
 
-    await logAccountActivity({
-      userId: user.id,
-      creatorCode: user.creatorProfile?.creatorCode,
-      action: "LOGIN_SUCCESS",
-      req,
-    });
-
-    const payload = { userId: user.id, email: user.email, role: user.role };
-    const accessToken = generateAccessToken(payload);
-    const { token: refreshToken, hash: refreshHash } = generateRefreshToken(payload);
+    const payload = { userId: user.id, email: user.email, role: user.role, realm: "admin" as const };
+    const accessToken = generateAdminAccessToken(payload);
+    const { token: refreshToken, hash: refreshHash } = generateAdminRefreshToken(payload);
 
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7);
@@ -289,17 +394,15 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
       },
     });
 
-    setAuthCookies(res, accessToken, refreshToken);
+    setAdminAuthCookies(res, accessToken, refreshToken);
 
-    if (user.role.includes("ADMIN") || user.role === "SUPER_ADMIN") {
-      await logAdminActivity({
-        adminId: user.id,
-        action: "ADMIN_LOGIN",
-        targetResource: "AUTH",
-        targetId: user.id,
-        req,
-      });
-    }
+    await logAdminActivity({
+      adminId: user.id,
+      action: "ADMIN_LOGIN",
+      targetResource: "AUTH",
+      targetId: user.id,
+      req,
+    });
 
     res.json({
       success: true,
@@ -309,8 +412,6 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
           email: user.email,
           role: user.role,
           status: user.status,
-          creatorProfile: user.creatorProfile,
-          brandProfile: user.brandProfile,
           adminProfile: user.adminProfile,
         },
         accessToken,
@@ -319,6 +420,19 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
   } catch (err) {
     next(err);
   }
+}
+
+export async function adminLogout(req: Request, res: Response): Promise<void> {
+  const refreshToken = req.cookies?.collabefy_admin_refresh;
+  if (refreshToken) {
+    const hash = crypto.createHash("sha256").update(refreshToken).digest("hex");
+    await prisma.refreshToken.updateMany({
+      where: { tokenHash: hash },
+      data: { revokedAt: new Date() },
+    });
+  }
+  clearAdminAuthCookies(res);
+  res.json({ success: true, message: "Admin logged out successfully" });
 }
 
 export async function refresh(req: Request, res: Response): Promise<void> {

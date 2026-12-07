@@ -9,6 +9,14 @@ export type Role =
   | "BRAND"
   | "CREATOR";
 
+const ADMIN_ROLES_SET = new Set<Role>([
+  "SUPER_ADMIN",
+  "ADMIN",
+  "CAMPAIGN_MANAGER",
+  "FINANCE_MANAGER",
+  "SUPPORT_MANAGER",
+]);
+
 export function requireRole(...allowedRoles: Role[]) {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (!req.user) {
@@ -17,6 +25,29 @@ export function requireRole(...allowedRoles: Role[]) {
         error: {
           code: "UNAUTHORIZED",
           message: "Authentication required to access this resource",
+        },
+      });
+      return;
+    }
+
+    const requiresAdminRealm = allowedRoles.some((r) => ADMIN_ROLES_SET.has(r));
+    if (requiresAdminRealm && req.user.realm !== "admin") {
+      res.status(403).json({
+        success: false,
+        error: {
+          code: "FORBIDDEN",
+          message: "Administrative session required. Please sign in via the Admin Portal.",
+        },
+      });
+      return;
+    }
+
+    if (!requiresAdminRealm && req.user.realm !== "user") {
+      res.status(403).json({
+        success: false,
+        error: {
+          code: "FORBIDDEN",
+          message: "Creator/Brand session required.",
         },
       });
       return;
