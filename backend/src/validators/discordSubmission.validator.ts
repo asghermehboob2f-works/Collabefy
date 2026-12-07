@@ -26,7 +26,11 @@ export const discordSubmissionSchema = z
       .min(2, "Discord username must be at least 2 characters")
       .max(37, "Discord username cannot exceed 37 characters")
       .regex(/^[^@#:]{2,32}(#\d{4})?$/, "Please enter a valid Discord username (e.g. username or username#1234)"),
-    whatsappNumber: z.string().trim().max(30, "WhatsApp number cannot exceed 30 characters").optional().or(z.literal("")),
+    whatsappNumber: z
+      .string()
+      .trim()
+      .min(6, "Please provide a valid WhatsApp number")
+      .max(30, "WhatsApp number cannot exceed 30 characters"),
     instagramUrl: urlOrEmpty,
     youtubeUrl: urlOrEmpty,
     tiktokUrl: urlOrEmpty,
@@ -42,10 +46,10 @@ export const discordSubmissionSchema = z
         data.tiktokUrl,
         data.otherPlatformUrl,
       ].filter((u) => Boolean(u && u.trim())).length;
-      return count >= 2;
+      return count >= 3;
     },
     {
-      message: "Please provide at least 2 social media profile URLs.",
+      message: "Please provide at least 3 social media profile URLs.",
       path: ["tiktokUrl"],
     }
   );

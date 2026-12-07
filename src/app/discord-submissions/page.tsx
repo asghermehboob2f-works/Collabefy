@@ -52,7 +52,13 @@ export default function DiscordSubmissionsPage() {
       return;
     }
 
-    // Require at least 2 social media links
+    const whatsappTrimmed = formData.whatsappNumber.trim();
+    if (!whatsappTrimmed || whatsappTrimmed.length < 6) {
+      setErrorMessage("Please provide a valid WhatsApp number.");
+      return;
+    }
+
+    // Require at least 3 social media links strictly
     const socialLinkCount = [
       formData.instagramUrl,
       formData.youtubeUrl,
@@ -60,8 +66,8 @@ export default function DiscordSubmissionsPage() {
       formData.otherPlatformUrl,
     ].filter((u) => Boolean(u.trim())).length;
 
-    if (socialLinkCount < 2) {
-      setErrorMessage("Please provide at least 2 social media profile URLs (e.g. TikTok, YouTube, Instagram, or Other) to submit.");
+    if (socialLinkCount < 3) {
+      setErrorMessage("Please provide at least 3 social media profile URLs (e.g. TikTok, YouTube, Instagram, or Other) to submit.");
       return;
     }
 
@@ -261,12 +267,13 @@ export default function DiscordSubmissionsPage() {
                   <label className="text-xs font-mono font-semibold uppercase tracking-wider text-text flex items-center gap-1.5">
                     <Phone className="w-4 h-4 text-emerald-400" />
                     <span>WhatsApp Number</span>
-                    <span className="text-[10px] text-text-subtle font-normal lowercase">(optional)</span>
+                    <span className="text-danger">*</span>
                   </label>
                   <span className="text-[11px] font-mono text-text-subtle">e.g. +1 234 567 8900</span>
                 </div>
                 <input
                   type="tel"
+                  required
                   value={formData.whatsappNumber}
                   onChange={(e) => setFormData({ ...formData, whatsappNumber: e.target.value })}
                   placeholder="+1 234 567 8900"
@@ -289,9 +296,9 @@ export default function DiscordSubmissionsPage() {
                       onClick={() => setShowTip((prev) => !prev)}
                       className="rounded border border-border bg-surface-2 px-2 py-0.5 text-[11px] font-mono text-text-muted hover:text-text hover:border-border-strong transition-colors"
                     >
-                      Tip
+                      Why?
                     </button>
-                    <span className="text-[11px] font-mono text-accent font-semibold">At least 2 required</span>
+                    <span className="text-[11px] font-mono text-accent font-semibold">At least 3 required</span>
                   </div>
                 </div>
 
