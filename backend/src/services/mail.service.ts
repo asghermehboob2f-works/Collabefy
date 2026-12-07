@@ -34,6 +34,10 @@ function getSmtpConfig(): SmtpConfig | null {
   return { host, port, secure, user, pass, from };
 }
 
+export function isMailConfigured(): boolean {
+  return getSmtpConfig() !== null;
+}
+
 function encodeMimeHeader(value: string): string {
   if (/^[\x20-\x7e]*$/.test(value)) return value;
   return `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;

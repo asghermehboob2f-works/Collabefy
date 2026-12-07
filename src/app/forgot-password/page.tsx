@@ -3,12 +3,13 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { siteConfig } from "@/site.config";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [unavailableMsg, setUnavailableMsg] = useState<string | null>(null);
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
@@ -51,19 +52,46 @@ export default function ForgotPasswordPage() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 setLoading(true);
+                setUnavailableMsg(null);
                 try {
-                  await fetch("/api/v1/auth/forgot-password", {
+                  const res = await fetch("/api/v1/auth/forgot-password", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ email: email.trim() }),
                   });
+                  const json = await res.json().catch(() => ({}));
+                  if (!res.ok) {
+                    setUnavailableMsg(
+                      json?.error?.message ||
+                        "We are sorry, we can't send this email right now. Please contact support for assistance."
+                    );
+                    return;
+                  }
+                  setSent(true);
+                } catch {
+                  setUnavailableMsg(
+                    "We are sorry, we can't send this email right now. Please try again later or contact support."
+                  );
                 } finally {
                   setLoading(false);
-                  setSent(true);
                 }
               }}
               className="space-y-4"
             >
+              {unavailableMsg && (
+                <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs text-amber-300 space-y-2">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">{unavailableMsg}</span>
+                  </div>
+                  <Link
+                    href="/contact"
+                    className="inline-block font-mono text-[11px] text-accent hover:underline"
+                  >
+                    Open Support / Contact Page &rarr;
+                  </Link>
+                </div>
+              )}
               <div>
                 <label className="text-xs font-mono text-text-subtle uppercase block mb-1">
                   Email Address

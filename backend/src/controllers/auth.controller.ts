@@ -17,7 +17,7 @@ import {
   ensureCreatorProfileAndCode,
   logAccountActivity,
 } from "../utils/creatorId.js";
-import { sendMail } from "../services/mail.service.js";
+import { sendMail, isMailConfigured } from "../services/mail.service.js";
 import {
   buildPasswordResetEmail,
   buildPasswordChangedEmail,
@@ -513,6 +513,18 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
 export async function forgotPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { email } = forgotPasswordSchema.parse(req.body);
+
+    if (!isMailConfigured()) {
+      res.status(503).json({
+        success: false,
+        error: {
+          code: "MAIL_UNAVAILABLE",
+          message: "We are sorry, we can't send this email right now. Please contact our support team for password recovery assistance.",
+        },
+      });
+      return;
+    }
+
     const cleanEmail = email.toLowerCase().trim();
 
     const user = await prisma.user.findUnique({
