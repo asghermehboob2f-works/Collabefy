@@ -136,7 +136,7 @@ function AdminLoginForm() {
                 autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@collabefy.com"
+                placeholder="Enter administrator ID or email"
                 className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-sm text-text placeholder:text-text-subtle focus:border-danger focus:outline-none font-mono"
               />
             </div>
