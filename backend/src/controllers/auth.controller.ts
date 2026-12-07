@@ -17,6 +17,11 @@ import {
   ensureCreatorProfileAndCode,
   logAccountActivity,
 } from "../utils/creatorId.js";
+import { sendMail } from "../services/mail.service.js";
+import {
+  buildPasswordResetEmail,
+  buildPasswordChangedEmail,
+} from "../services/emailTemplates.js";
 
 export async function register(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -534,6 +539,28 @@ export async function forgotPassword(req: Request, res: Response, next: NextFunc
         action: "PASSWORD_RESET_REQUESTED",
         req,
       });
+
+      const baseFrontendUrl = (config.frontendUrl || "http://localhost:3000").replace(/\/$/, "");
+      const resetUrl = `${baseFrontendUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
+      const creatorName =
+        user.creatorProfile?.displayName ||
+        user.creatorProfile?.fullName ||
+        user.username ||
+        user.email.split("@")[0];
+
+      const mailContent = buildPasswordResetEmail({
+        creatorName,
+        resetUrl,
+        expiresMinutes: 60,
+      });
+
+      // Dispatch asynchronously so response timing cannot reveal whether an email exists
+      sendMail({
+        to: user.email,
+        subject: mailContent.subject,
+        text: mailContent.text,
+        html: mailContent.html,
+      }).catch((err) => console.warn("[PASSWORD_RESET_MAIL_WARN]", err?.message));
     }
 
     // Generic response to prevent email enumeration
@@ -595,6 +622,19 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
       action: "PASSWORD_CHANGED",
       req,
     });
+
+    const creatorName =
+      resetRecord.user.creatorProfile?.displayName ||
+      resetRecord.user.creatorProfile?.fullName ||
+      resetRecord.user.username ||
+      resetRecord.user.email.split("@")[0];
+    const confirmMail = buildPasswordChangedEmail({ creatorName });
+    sendMail({
+      to: resetRecord.user.email,
+      subject: confirmMail.subject,
+      text: confirmMail.text,
+      html: confirmMail.html,
+    }).catch((err) => console.warn("[PASSWORD_CHANGED_MAIL_WARN]", err?.message));
 
     res.json({
       success: true,
