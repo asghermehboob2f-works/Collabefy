@@ -384,6 +384,7 @@ export default function NewCampaignPage() {
                 onChange={setBrandLogoUrl}
                 aspectRatio="square"
                 helperText="Square 1:1 format (e.g. 200x200px)"
+                mediaType="brand-logo"
               />
 
               <ImageUploadField
@@ -392,6 +393,7 @@ export default function NewCampaignPage() {
                 onChange={setCoverImage}
                 aspectRatio="video"
                 helperText="High-res 16:9 banner for cards and header"
+                mediaType="thumbnail"
               />
             </div>
           </div>

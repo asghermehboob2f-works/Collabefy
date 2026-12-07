@@ -39,3 +39,7 @@ next-env.d.ts
 .env
 *.db
 *.db-journal
+
+# runtime uploaded media
+/uploads/
+/public/uploads/

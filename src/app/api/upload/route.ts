@@ -1,96 +1,51 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "node:fs/promises";
-import path from "node:path";
-import crypto from "node:crypto";
-import { checkRateLimit, rateLimitResponse } from "@/lib/security";
+
+const BACKEND_URL = process.env.BACKEND_INTERNAL_URL || "http://localhost:4000";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/svg+xml",
-]);
-
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
-
-const EXTENSION_MAP: Record<string, string> = {
-  "image/jpeg": ".jpg",
-  "image/png": ".png",
-  "image/webp": ".webp",
-  "image/gif": ".gif",
-  "image/svg+xml": ".svg",
-};
-
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for") || "client-ip";
-  const limit = checkRateLimit(`upload-${ip}`, 25, 60 * 1000);
-  if (!limit.allowed) {
-    return rateLimitResponse(limit.resetInMs);
-  }
-
   try {
+    const authHeader = request.headers.get("authorization");
+    const cookieToken =
+      request.cookies.get("collabefy_admin_token")?.value ||
+      request.cookies.get("collabefy_access")?.value;
+    const token = authHeader || (cookieToken ? `Bearer ${cookieToken}` : undefined);
+
+    if (!token) {
+      return NextResponse.json(
+        { success: false, error: "Administrator authentication required to upload media." },
+        { status: 401 }
+      );
+    }
+
     const formData = await request.formData();
-    const file = formData.get("file") as File | null;
 
-    if (!file) {
-      return NextResponse.json(
-        { success: false, error: "No file provided in form data" },
-        { status: 400 }
-      );
-    }
-
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Unsupported file type: ${file.type}. Allowed types: JPEG, PNG, WebP, GIF, SVG.`,
-        },
-        { status: 400 }
-      );
-    }
-
-    if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `File size exceeds 5MB limit. Actual size: ${(file.size / (1024 * 1024)).toFixed(2)} MB`,
-        },
-        { status: 400 }
-      );
-    }
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-
-    // Generate safe, collision-resistant filename
-    const ext = EXTENSION_MAP[file.type] || path.extname(file.name) || ".jpg";
-    const randomHex = crypto.randomBytes(8).toString("hex");
-    const safeFilename = `upload_${Date.now()}_${randomHex}${ext}`;
-
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadDir, { recursive: true });
-    const filePath = path.join(uploadDir, safeFilename);
-
-    await writeFile(filePath, buffer);
-
-    const publicUrl = `/uploads/${safeFilename}`;
-
-    return NextResponse.json(
-      {
-        success: true,
-        url: publicUrl,
-        filename: safeFilename,
-        size: file.size,
-        mimeType: file.type,
+    const backendRes = await fetch(`${BACKEND_URL}/api/v1/media/upload`, {
+      method: "POST",
+      headers: {
+        Authorization: token,
       },
-      { status: 201 }
-    );
+      body: formData,
+    });
+
+    const json = await backendRes.json().catch(() => ({}));
+
+    if (!backendRes.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: json?.error?.message || json?.error || "Image upload failed",
+        },
+        { status: backendRes.status || 400 }
+      );
+    }
+
+    return NextResponse.json(json, { status: backendRes.status || 201 });
   } catch (err: any) {
-    console.error("[UPLOAD_ERROR]", err);
+    console.error("[UPLOAD_PROXY_ERROR]", err);
     return NextResponse.json(
-      { success: false, error: err.message || "Failed to process image upload" },
+      { success: false, error: err?.message || "Failed to process image upload" },
       { status: 500 }
     );
   }

@@ -402,6 +402,8 @@ export function CampaignEditModal({
                   onChange={setBrandLogoUrl}
                   aspectRatio="square"
                   helperText="Square 1:1 brand logo (e.g. 200x200px)"
+                  campaignId={campaign.id}
+                  mediaType="brand-logo"
                 />
 
                 <ImageUploadField
@@ -410,6 +412,8 @@ export function CampaignEditModal({
                   onChange={setCoverImage}
                   aspectRatio="video"
                   helperText="16:9 high-resolution banner image"
+                  campaignId={campaign.id}
+                  mediaType="thumbnail"
                 />
               </div>
 

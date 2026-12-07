@@ -375,3 +375,19 @@ model WebsiteSubmissionVersion {
   @@unique([submissionId, versionNumber])
 }
 
+model ManagedMedia {
+  id             String   @id @default(cuid())
+  url            String   @unique
+  relativePath   String
+  campaignId     String?
+  mediaType      String   @default("thumbnail") // brand-logo, thumbnail, banner
+  originalName   String?
+  mimeType       String
+  sizeBytes      Int
+  status         String   @default("ACTIVE") // STAGING, ACTIVE, PENDING_DELETE
+  deleteAttempts Int      @default(0)
+  lastError      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+

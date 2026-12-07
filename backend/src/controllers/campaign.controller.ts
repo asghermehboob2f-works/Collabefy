@@ -3,6 +3,11 @@ import { prisma } from "../database/prisma.js";
 import { campaignCreateSchema, campaignUpdateSchema } from "../validators/campaign.validator.js";
 import { logAdminActivity } from "../middleware/auditLogger.js";
 import { verifyAccessToken } from "../utils/jwt.js";
+import {
+  promoteStagingMedia,
+  safeDeleteMediaIfUnreferenced,
+  cleanupCampaignDirectory,
+} from "../services/media.service.js";
 
 // Helper to parse JSON fields safely
 export function formatCampaign(c: any) {
@@ -336,18 +341,33 @@ export async function createAdminCampaign(req: Request, res: Response, next: Nex
       },
     });
 
+    // Promote any _staging uploaded media into uploads/campaigns/<campaign.id>/<mediaType>/
+    const promotedLogo = await promoteStagingMedia(campaign.brandLogoUrl, campaign.id, "brand-logo");
+    const promotedCover = await promoteStagingMedia(campaign.coverImage, campaign.id, "thumbnail");
+
+    let finalCampaign = campaign;
+    if (promotedLogo !== campaign.brandLogoUrl || promotedCover !== campaign.coverImage) {
+      finalCampaign = await prisma.campaign.update({
+        where: { id: campaign.id },
+        data: {
+          brandLogoUrl: promotedLogo ?? campaign.brandLogoUrl,
+          coverImage: promotedCover ?? campaign.coverImage,
+        },
+      });
+    }
+
     if (req.user) {
       await logAdminActivity({
         adminId: req.user.userId,
         action: "CAMPAIGN_CREATE",
         targetResource: "CAMPAIGN",
-        targetId: campaign.id,
-        newValue: campaign,
+        targetId: finalCampaign.id,
+        newValue: finalCampaign,
         req,
       });
     }
 
-    res.status(201).json({ success: true, data: formatCampaign(campaign) });
+    res.status(201).json({ success: true, data: formatCampaign(finalCampaign) });
   } catch (err) {
     next(err);
   }
@@ -442,10 +462,35 @@ export async function updateAdminCampaign(req: Request, res: Response, next: Nex
 
     updateData.brief = JSON.stringify(briefObj);
 
+    // Promote any _staging media URLs if provided during update
+    if (typeof updateData.brandLogoUrl === "string" && updateData.brandLogoUrl.startsWith("/uploads/campaigns/_staging/")) {
+      updateData.brandLogoUrl = await promoteStagingMedia(updateData.brandLogoUrl, id, "brand-logo");
+    }
+    if (typeof updateData.coverImage === "string" && updateData.coverImage.startsWith("/uploads/campaigns/_staging/")) {
+      updateData.coverImage = await promoteStagingMedia(updateData.coverImage, id, "thumbnail");
+    }
+
     const updated = await prisma.campaign.update({
       where: { id },
       data: updateData,
     });
+
+    // Safe cleanup of replaced or removed managed media AFTER DB update succeeds
+    if (
+      updateData.brandLogoUrl !== undefined &&
+      previous.brandLogoUrl &&
+      previous.brandLogoUrl !== updated.brandLogoUrl
+    ) {
+      await safeDeleteMediaIfUnreferenced(previous.brandLogoUrl);
+    }
+
+    if (
+      updateData.coverImage !== undefined &&
+      previous.coverImage &&
+      previous.coverImage !== updated.coverImage
+    ) {
+      await safeDeleteMediaIfUnreferenced(previous.coverImage);
+    }
 
     if (req.user) {
       await logAdminActivity({
@@ -590,6 +635,11 @@ export async function deleteAdminCampaign(req: Request, res: Response, next: Nex
         where: { id },
       });
     });
+
+    // Safe cleanup of managed local media files and campaign directory after DB deletion
+    await safeDeleteMediaIfUnreferenced(previous.brandLogoUrl);
+    await safeDeleteMediaIfUnreferenced(previous.coverImage);
+    await cleanupCampaignDirectory(id);
 
     if (req.user) {
       await logAdminActivity({

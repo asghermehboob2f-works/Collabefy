@@ -7,6 +7,7 @@ import { config } from "./config/env.js";
 import apiRouter from "./routes/index.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { generalRateLimiter } from "./middleware/rateLimiter.js";
+import { UPLOAD_ROOT, ensureUploadDirectories } from "./services/media.service.js";
 
 export function createApp(): Express {
   const app = express();
@@ -76,7 +77,19 @@ export function createApp(): Express {
   // 5. Rate limiting
   app.use("/api/v1", generalRateLimiter);
 
-  // 5b. Serve static uploads (both local backend and public Next.js uploads)
+  // 5b. Serve static uploads from persistent managed UPLOAD_ROOT first, with legacy fallbacks
+  ensureUploadDirectories().catch((err) =>
+    console.warn("[MEDIA_INIT_WARN] Failed to ensure upload directories:", err?.message)
+  );
+  app.use(
+    "/uploads",
+    express.static(UPLOAD_ROOT, {
+      maxAge: "7d",
+      setHeaders: (res) => {
+        res.setHeader("X-Content-Type-Options", "nosniff");
+      },
+    })
+  );
   app.use("/uploads", express.static(path.resolve(process.cwd(), "../public/uploads")));
   app.use("/uploads", express.static(path.resolve(process.cwd(), "public/uploads")));
   app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
