@@ -287,21 +287,17 @@ export default function DiscordSubmissionsPage() {
                     <button
                       type="button"
                       onClick={() => setShowTip((prev) => !prev)}
-                      className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[11px] font-mono text-accent hover:bg-accent/20 transition-colors"
+                      className="rounded border border-border bg-surface-2 px-2 py-0.5 text-[11px] font-mono text-text-muted hover:text-text hover:border-border-strong transition-colors"
                     >
-                      <Sparkles className="w-3 h-3" />
-                      <span>Tip</span>
+                      Tip
                     </button>
                     <span className="text-[11px] font-mono text-accent font-semibold">At least 2 required</span>
                   </div>
                 </div>
 
                 {showTip && (
-                  <div className="rounded-md border border-accent/20 bg-accent/5 px-3 py-2 flex items-center gap-2 text-[11px] text-text-muted leading-snug">
-                    <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" />
-                    <span>
-                      Create at least 3 channels, link them, and post the same video on all of them to boost your chances of growth.
-                    </span>
+                  <div className="rounded-md border border-border bg-surface-2/60 px-3 py-2 text-[11px] text-text-muted leading-snug">
+                    Create at least 3 channels, link them, and post the same video on all of them to boost your chances of growth.
                   </div>
                 )}
 
