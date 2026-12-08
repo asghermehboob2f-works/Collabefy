@@ -46,10 +46,10 @@ export const discordSubmissionSchema = z
         data.tiktokUrl,
         data.otherPlatformUrl,
       ].filter((u) => Boolean(u && u.trim())).length;
-      return count >= 3;
+      return count >= 2;
     },
     {
-      message: "Please provide at least 3 social media profile URLs.",
+      message: "Please provide at least 2 social media profile URLs.",
       path: ["tiktokUrl"],
     }
   );

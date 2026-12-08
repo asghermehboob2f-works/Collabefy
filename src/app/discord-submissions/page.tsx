@@ -58,7 +58,7 @@ export default function DiscordSubmissionsPage() {
       return;
     }
 
-    // Require at least 3 social media links strictly
+    // Require at least 2 social media links
     const socialLinkCount = [
       formData.instagramUrl,
       formData.youtubeUrl,
@@ -66,8 +66,8 @@ export default function DiscordSubmissionsPage() {
       formData.otherPlatformUrl,
     ].filter((u) => Boolean(u.trim())).length;
 
-    if (socialLinkCount < 3) {
-      setErrorMessage("Please provide at least 3 social media profile URLs (e.g. TikTok, YouTube, Instagram, or Other) to submit.");
+    if (socialLinkCount < 2) {
+      setErrorMessage("Please provide at least 2 social media profile URLs (e.g. TikTok, YouTube, Instagram, or Other) to submit.");
       return;
     }
 
@@ -298,7 +298,7 @@ export default function DiscordSubmissionsPage() {
                     >
                       Why?
                     </button>
-                    <span className="text-[11px] font-mono text-accent font-semibold">At least 3 required</span>
+                    <span className="text-[11px] font-mono text-accent font-semibold">At least 2 required</span>
                   </div>
                 </div>
 
