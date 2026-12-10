@@ -162,7 +162,7 @@ function LoginForm() {
           <div className="pt-2 text-center text-xs text-text-subtle">
             Don&apos;t have an account?{" "}
             <Link href="/register" className="text-accent hover:underline font-medium">
-              Join as Creator
+              Join as Clipper
             </Link>
           </div>
         </div>
