@@ -81,7 +81,7 @@ export default async function HomePage() {
     cmsHero?.subheadline ||
     "Locked escrow pools, transparent CPM rates, and weekly payouts on audited organic views.";
   const ctaPrimary = cmsHero?.ctaPrimaryText || "Browse Campaigns";
-  const ctaSecondary = cmsHero?.ctaSecondaryText || "Join as Creator";
+  const ctaSecondary = cmsHero?.ctaSecondaryText || "Join as Clipper";
 
   return (
     <div className="flex flex-col w-full overflow-x-hidden">

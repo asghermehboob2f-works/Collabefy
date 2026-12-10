@@ -98,7 +98,7 @@ export default function RegisterPage() {
             <span className="font-semibold text-lg text-text">{siteConfig.name}</span>
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight text-text">
-            Join Collabefy as a Creator
+            Join Collabefy as a Clipper
           </h1>
           <p className="text-xs text-text-muted">
             Monetize your content with verified brand campaigns & transparent weekly payouts

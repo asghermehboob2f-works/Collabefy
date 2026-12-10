@@ -11,7 +11,7 @@ export default function AdminSettingsPage() {
     "Collabefy connects short-form creators with brand sponsorships backed by guaranteed escrow pools."
   );
   const [ctaPrimaryText, setCtaPrimaryText] = useState("Browse Active Campaigns");
-  const [ctaSecondaryText, setCtaSecondaryText] = useState("Join as Creator");
+  const [ctaSecondaryText, setCtaSecondaryText] = useState("Join as Clipper");
   const [discordLink, setDiscordLink] = useState(siteConfig.links.discord);
   const [supportEmail, setSupportEmail] = useState(siteConfig.supportEmail);
   const [minWithdrawal, setMinWithdrawal] = useState("50");

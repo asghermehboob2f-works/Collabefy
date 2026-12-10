@@ -245,7 +245,7 @@ export default function Navbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-2 text-xs font-semibold rounded-md bg-accent text-accent-ink hover:opacity-95"
                 >
-                  Join as Creator
+                  Join as Clipper
                 </Link>
               </>
             )}
