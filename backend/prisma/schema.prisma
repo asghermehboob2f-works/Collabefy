@@ -38,6 +38,8 @@ model User {
   refreshTokens    RefreshToken[]
   accountActivities AccountActivity[]
   passwordResetTokens PasswordResetToken[]
+  clipperApplications ClipperApplication[]
+  campaignMemberships CampaignMembership[]
 
   @@index([role])
   @@index([status])
@@ -136,6 +138,9 @@ model Campaign {
   applications    CampaignApplication[]
   submissions     ContentSubmission[]
   ledgerEntries   EarningsLedger[]
+  clipperApplications ClipperApplication[]
+  campaignAccounts    CampaignInstagramAccount[]
+  memberships         CampaignMembership[]
 }
 
 model CampaignApplication {
@@ -463,5 +468,123 @@ model CreatorFeedItem {
   updatedAt     DateTime @updatedAt
 
   @@index([isActive, sortOrder])
+}
+
+model ClipperApplication {
+  id                     String                      @id @default(cuid())
+  referenceCode          String                      @unique
+  userId                 String
+  campaignId             String
+  discordUsername        String
+  instagramUsername      String
+  instagramProfileUrl    String
+  campaignAccountId      String?
+  accountType            String                      @default("COLLABEFY_MANAGED")
+  authorizationConfirmed Boolean                     @default(false)
+  applicationStatus      String                      @default("SUBMITTED") // NOT_STARTED, INCOMPLETE, SUBMITTED, VERIFICATION_PENDING, UNDER_REVIEW, APPROVED, REJECTED, ADDITIONAL_INFO_REQUIRED, WITHDRAWN
+  verificationStatus     String                      @default("PENDING") // PENDING, VERIFIED, FAILED
+  assignedModeratorId    String?
+  discordTicketId        String?
+  discordTicketUrl       String?
+  discordTicketStatus    String?
+  moderatorNotes         String?
+  rejectionReason        String?
+  submittedAt            DateTime                    @default(now())
+  reviewedAt             DateTime?
+  createdAt              DateTime                    @default(now())
+  updatedAt              DateTime                    @updatedAt
+
+  user                   User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign               Campaign                    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaignAccount        CampaignInstagramAccount?   @relation(fields: [campaignAccountId], references: [id], onDelete: SetNull)
+  auditLogs              ClipperApplicationAuditLog[]
+  membership             CampaignMembership?
+
+  @@unique([userId, campaignId])
+  @@index([campaignId])
+  @@index([userId])
+  @@index([applicationStatus])
+  @@index([verificationStatus])
+}
+
+model CampaignInstagramAccount {
+  id                       String                 @id @default(cuid())
+  campaignId               String
+  accountUsername          String
+  accountEmail             String?
+  encryptedCredentialRef   String?                @unique
+  accountOwnershipType     String                 @default("COLLABEFY_MANAGED")
+  authorizationStatus      String                 @default("PENDING") // PENDING, VERIFIED, REVOKED
+  assignedModeratorId      String?
+  createdAt                DateTime               @default(now())
+  updatedAt                DateTime               @updatedAt
+
+  campaign                 Campaign               @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  vaultSecret              CredentialVaultSecret? @relation(fields: [encryptedCredentialRef], references: [id], onDelete: SetNull)
+  applications             ClipperApplication[]
+  accessLogs               CredentialAccessLog[]
+
+  @@index([campaignId])
+  @@index([accountUsername])
+}
+
+model CredentialVaultSecret {
+  id         String                    @id @default(cuid())
+  ciphertext String
+  iv         String
+  authTag    String
+  keyVersion Int                       @default(1)
+  createdAt  DateTime                  @default(now())
+  updatedAt  DateTime                  @updatedAt
+
+  account    CampaignInstagramAccount?
+}
+
+model CredentialAccessLog {
+  id                String                   @id @default(cuid())
+  campaignAccountId String
+  moderatorId       String
+  accessType        String                   // CREATE, REVEAL, ROTATE, DELETE
+  accessedAt        DateTime                 @default(now())
+  ipAddress         String?
+
+  campaignAccount   CampaignInstagramAccount @relation(fields: [campaignAccountId], references: [id], onDelete: Cascade)
+
+  @@index([campaignAccountId])
+  @@index([moderatorId])
+}
+
+model ClipperApplicationAuditLog {
+  id             String             @id @default(cuid())
+  applicationId  String
+  actorId        String
+  action         String
+  previousStatus String?
+  newStatus      String?
+  notes          String?
+  createdAt      DateTime           @default(now())
+
+  application    ClipperApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId])
+}
+
+model CampaignMembership {
+  id               String             @id @default(cuid())
+  campaignId       String
+  userId           String
+  applicationId    String             @unique
+  membershipStatus String             @default("ACTIVE") // ACTIVE, SUSPENDED, COMPLETED, WITHDRAWN
+  joinedAt         DateTime           @default(now())
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  campaign         Campaign           @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application      ClipperApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, userId])
+  @@index([campaignId])
+  @@index([userId])
 }
 

@@ -154,6 +154,7 @@ export default function AdminLayout({
     { label: "New Campaign", href: "/admin/campaigns/new", icon: PlusCircle },
     { label: "Discord Submissions", href: "/admin/submissions/discord", icon: Hash },
     { label: "Website Signups", href: "/admin/website-signups", icon: Globe },
+    { label: "Clipper Applications", href: "/admin/clipper-applications", icon: ShieldCheck },
     { label: "Campaign Participants", href: "/admin/participants", icon: Users },
     { label: "Campaign Proofs", href: "/admin/submissions", icon: FileCheck },
     { label: "Finance & Payouts", href: "/admin/finance", icon: DollarSign },

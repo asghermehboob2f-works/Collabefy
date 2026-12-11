@@ -111,6 +111,11 @@ interface BalanceData {
 export default function ProfilePage() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [joinedCampaigns, setJoinedCampaigns] = useState<JoinedCampaign[]>([]);
+  const [clipperMemberships, setClipperMemberships] = useState<any[]>([]);
+  const [clipperApplications, setClipperApplications] = useState<any[]>([]);
+  const [clipperNotifications, setClipperNotifications] = useState<any[]>([]);
+  const [joiningFromDash, setJoiningFromDash] = useState<string | null>(null);
+  const [dashActionMsg, setDashActionMsg] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [balance, setBalance] = useState<BalanceData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -180,14 +185,20 @@ export default function ProfilePage() {
         }
       }
 
-      // Fetch Joined Campaigns, Submissions and Finance
-      const [partRes, subsRes, balRes] = await Promise.all([
+      // Fetch Joined Campaigns, Clipper Dashboard, Submissions and Finance
+      const [partRes, clipperRes, subsRes, balRes] = await Promise.all([
         apiGet<{ success: boolean; data: JoinedCampaign[] }>("/api/v1/participations/my").catch(() => ({ data: [] })),
+        apiGet<{ success: boolean; data: { memberships: any[]; applications: any[]; notifications: any[] } }>("/api/v1/clipper/dashboard").catch(() => ({ data: null })),
         apiGet<{ success: boolean; data: Submission[] }>("/api/v1/submissions/my").catch(() => ({ data: [] })),
         apiGet<{ success: boolean; data: BalanceData }>("/api/v1/finance/balance").catch(() => ({ data: null })),
       ]);
 
       if (partRes?.data) setJoinedCampaigns(partRes.data);
+      if (clipperRes?.data) {
+        setClipperMemberships(clipperRes.data.memberships || []);
+        setClipperApplications(clipperRes.data.applications || []);
+        setClipperNotifications(clipperRes.data.notifications || []);
+      }
       if (subsRes?.data) setSubmissions(subsRes.data);
       if (balRes?.data) setBalance(balRes.data);
     } catch (err) {
@@ -389,7 +400,7 @@ export default function ProfilePage() {
                 : "border-transparent text-text-muted hover:text-text"
             }`}
           >
-            My Campaigns ({joinedCampaigns.length})
+            My Campaigns ({clipperMemberships.length + joinedCampaigns.length})
           </button>
           <button
             onClick={() => setActiveTab("submissions")}
@@ -430,15 +441,43 @@ export default function ProfilePage() {
           </Link>
         </div>
 
-        {/* Tab 0: My Campaigns */}
+        {/* Tab 0: My Campaigns (Clipper Dashboard) */}
         {activeTab === "campaigns" && (
-          <div className="space-y-4">
+          <div className="space-y-6">
+            {/* Clipper Notifications */}
+            {clipperNotifications.length > 0 && (
+              <div className="rounded-xl border border-accent/25 bg-accent/5 p-4 space-y-2">
+                <div className="text-xs font-mono uppercase tracking-wider text-accent font-semibold">
+                  Clipper Notifications
+                </div>
+                <div className="space-y-1.5">
+                  {clipperNotifications.slice(0, 5).map((n: any, idx: number) => (
+                    <div key={n.id || idx} className="text-xs text-text-muted flex items-center justify-between gap-2">
+                      <span>{n.message}</span>
+                      {n.createdAt && (
+                        <span className="text-[10px] font-mono text-text-subtle shrink-0">
+                          {formatDate(n.createdAt)}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {dashActionMsg && (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+                {dashActionMsg}
+              </div>
+            )}
+
+            {/* Approved & Joined Clipper Campaigns (CampaignMembership) */}
             <div className="rounded-xl border border-border bg-surface-1 overflow-hidden">
               <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-semibold text-text">My Joined Campaigns</h3>
+                  <h3 className="text-base font-semibold text-text">Clipper Joined Campaigns</h3>
                   <span className="text-xs text-text-subtle">
-                    Manage your campaign participations and campaign-specific social media profiles.
+                    Campaigns you have been approved for and officially joined as a Clipper.
                   </span>
                 </div>
                 <button
@@ -448,6 +487,189 @@ export default function ProfilePage() {
                   <RefreshCw className="w-3.5 h-3.5 text-accent" />
                   <span>Refresh</span>
                 </button>
+              </div>
+
+              {clipperMemberships.length === 0 ? (
+                <div className="p-10 text-center space-y-3">
+                  <Layers className="w-8 h-8 text-text-subtle mx-auto" />
+                  <p className="text-sm font-medium text-text">No active Clipper memberships yet</p>
+                  <p className="text-xs text-text-muted max-w-md mx-auto">
+                    Open a campaign, click Link Account to submit your Clipper onboarding application, get approved by a moderator on Discord, and then click Join Campaign.
+                  </p>
+                  <Link
+                    href="/campaigns"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-accent-ink hover:opacity-95"
+                  >
+                    <span>Explore Campaigns</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              ) : (
+                <div className="divide-y divide-border/60">
+                  {clipperMemberships.map((m: any) => {
+                    const camp = m.campaign || {};
+                    const campSubs = submissions.filter((s) => s.campaignId === m.campaignId);
+                    const totalCampViews = campSubs.reduce((acc, s) => acc + (s.verifiedViews || s.reportedViews || 0), 0);
+                    const totalCampReward = campSubs.reduce((acc, s) => acc + (s.rewardAmount || 0), 0);
+                    return (
+                      <div key={m.id} className="p-5 space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div className="flex items-start gap-4">
+                            <div className="w-20 h-12 rounded-lg overflow-hidden border border-border bg-surface-2 shrink-0">
+                              <img
+                                src={camp.coverImage || "/placeholder.png"}
+                                alt={camp.title || "Campaign"}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Link
+                                  href={`/campaigns/${camp.slug}`}
+                                  className="font-semibold text-sm text-text hover:text-accent"
+                                >
+                                  {camp.title}
+                                </Link>
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                  {m.membershipStatus}
+                                </span>
+                                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-surface-2 text-text-subtle border border-border">
+                                  Campaign: {camp.status}
+                                </span>
+                              </div>
+                              <div className="text-[11px] font-mono text-text-subtle">
+                                Joined {formatDate(m.joinedAt)} • Reward: ₹{camp.rewardRate ?? camp.rewardRateCpm ?? 0}/1k views
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Link
+                              href={`/campaigns/${camp.slug}`}
+                              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-semibold text-accent-ink hover:opacity-95"
+                            >
+                              <span>Submit Content</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </Link>
+                          </div>
+                        </div>
+
+                        {/* Campaign Brief, Audio & Performance Grid */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                          <div className="rounded-lg bg-surface-2/60 border border-border/60 p-3 space-y-1">
+                            <div className="text-[10px] font-mono uppercase text-text-subtle">Required Audio Track</div>
+                            <div className="text-text font-medium">{camp.audioTitle || camp.audioName || "Provided in campaign brief"}</div>
+                            {camp.audioUrl && (
+                              <a href={camp.audioUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline inline-flex items-center gap-1 text-[11px]">
+                                <span>Open Audio Track</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                          </div>
+                          <div className="rounded-lg bg-surface-2/60 border border-border/60 p-3 space-y-1">
+                            <div className="text-[10px] font-mono uppercase text-text-subtle">Creative Brief & Guidelines</div>
+                            <p className="text-text-muted line-clamp-3">
+                              {camp.rules || camp.description || "Follow official Collabefy clipper guidelines."}
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-surface-2/60 border border-border/60 p-3 space-y-1">
+                            <div className="text-[10px] font-mono uppercase text-text-subtle">Views & Submissions</div>
+                            <div className="font-mono text-text font-semibold">
+                              {campSubs.length} submissions • {formatNumber(totalCampViews)} views
+                            </div>
+                            <div className="text-[11px] font-mono text-accent">
+                              Earned: {formatCurrency(totalCampReward)}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Clipper Onboarding Applications Status */}
+            {clipperApplications.length > 0 && (
+              <div className="rounded-xl border border-border bg-surface-1 overflow-hidden">
+                <div className="p-4 sm:p-5 border-b border-border">
+                  <h3 className="text-base font-semibold text-text">Clipper Onboarding Applications</h3>
+                  <span className="text-xs text-text-subtle">
+                    Track your application review status. Only APPROVED applications unlock campaign joining.
+                  </span>
+                </div>
+                <div className="divide-y divide-border/60">
+                  {clipperApplications.map((app: any) => {
+                    const alreadyMember = clipperMemberships.some((m: any) => m.campaignId === app.campaignId);
+                    return (
+                      <div key={app.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-sm text-text">{app.campaign?.title || "Campaign"}</span>
+                            <span className="px-2 py-0.5 rounded font-mono text-[10px] bg-surface-2 border border-border text-text-subtle">
+                              {app.referenceId}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-accent/10 text-accent border border-accent/20">
+                              {app.applicationStatus.replace(/_/g, " ")}
+                            </span>
+                          </div>
+                          <div className="text-xs text-text-subtle font-mono">
+                            Discord: {app.discordUsername} • IG: @{app.instagramUsername}
+                          </div>
+                          {(app.moderatorNotes || app.rejectionReason) && (
+                            <div className="text-xs text-amber-300/90 mt-1">
+                              Moderator note: {app.rejectionReason || app.moderatorNotes}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {app.applicationStatus === "APPROVED" && !alreadyMember ? (
+                            <button
+                              type="button"
+                              disabled={joiningFromDash === app.campaignId}
+                              onClick={async () => {
+                                try {
+                                  setJoiningFromDash(app.campaignId);
+                                  await apiPost(`/api/v1/campaigns/${app.campaignId}/join-membership`, {});
+                                  setDashActionMsg(`Joined ${app.campaign?.title}!`);
+                                  await fetchData();
+                                } catch (err: any) {
+                                  setDashActionMsg(err?.message || "Failed to join campaign.");
+                                } finally {
+                                  setJoiningFromDash(null);
+                                }
+                              }}
+                              className="px-3.5 py-2 rounded-md bg-emerald-500 text-black text-xs font-bold hover:bg-emerald-400 disabled:opacity-50"
+                            >
+                              {joiningFromDash === app.campaignId ? "Joining..." : "Join Campaign Now"}
+                            </button>
+                          ) : (
+                            <a
+                              href={app.discordTicketUrl || "https://discord.gg/jReYUWAuj"}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border bg-surface-2 text-xs font-semibold text-text hover:text-accent"
+                            >
+                              <span>Talk to a Moderator</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-xl border border-border bg-surface-1 overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-semibold text-text">Other Campaign Participations</h3>
+                  <span className="text-xs text-text-subtle">
+                    Manage your campaign participations and campaign-specific social media profiles.
+                  </span>
+                </div>
               </div>
 
               {joinedCampaigns.length === 0 ? (
