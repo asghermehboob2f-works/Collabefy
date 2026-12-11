@@ -4,9 +4,13 @@
 
 :root {
   --bg: #0E0F11;
+  --bg-rgb: 14 15 17;
   --surface-1: #141518;
+  --surface-1-rgb: 20 21 24;
   --surface-2: #1A1C20;
+  --surface-2-rgb: 26 28 32;
   --surface-3: #22252A;
+  --surface-3-rgb: 34 37 42;
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
   --text: #F2F3F5;
