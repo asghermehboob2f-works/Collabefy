@@ -34,6 +34,26 @@ export async function createSubmission(req: Request, res: Response): Promise<voi
     return;
   }
 
+  // Strict rule: Website Account -> Social Media Account Linking -> Campaign Joining -> Content Submission
+  const membership = await prisma.campaignMembership.findUnique({
+    where: {
+      campaignId_userId: {
+        campaignId: campaign.id,
+        userId: req.user.userId,
+      },
+    },
+  });
+  if (!membership || membership.membershipStatus !== "ACTIVE") {
+    res.status(403).json({
+      success: false,
+      error: {
+        code: "CAMPAIGN_NOT_JOINED",
+        message: "You must create an account, link your social media account, get approved, and join this campaign before submitting content.",
+      },
+    });
+    return;
+  }
+
   const submission = await prisma.contentSubmission.create({
     data: {
       campaignId: campaign.id,

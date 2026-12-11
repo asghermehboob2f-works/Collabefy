@@ -101,7 +101,7 @@ export function CampaignAccessControls({
         : null;
     if (!token) {
       const redirectUrl = `/campaigns/${campaignSlug}?action=${intendedAction}`;
-      router.push(`/login?redirect=${encodeURIComponent(redirectUrl)}`);
+      router.push(`/register?redirect=${encodeURIComponent(redirectUrl)}`);
       return false;
     }
     return true;
@@ -116,6 +116,9 @@ export function CampaignAccessControls({
 
   const handleJoinCampaignClick = async () => {
     setActionError(null);
+    // Strict rule: Website Account Creation -> Social Media Account Linking -> Campaign Joining
+    if (!requireAuthOrRedirect("link-account")) return;
+
     const appStatus = application?.applicationStatus;
 
     // 1. Not linked or incomplete -> show Locked Screen

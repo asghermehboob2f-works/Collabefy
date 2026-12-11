@@ -65,6 +65,26 @@ export async function joinCampaign(req: Request, res: Response, next: NextFuncti
       return;
     }
 
+    // Strict rule: Website Account -> Social Media Account Linking (Approved) -> Campaign Joining
+    const clipperApp = await prisma.clipperApplication.findUnique({
+      where: {
+        userId_campaignId: {
+          userId: user.id,
+          campaignId: campaign.id,
+        },
+      },
+    });
+    if (!clipperApp || clipperApp.applicationStatus !== "APPROVED") {
+      res.status(403).json({
+        success: false,
+        error: {
+          code: "SOCIAL_ACCOUNT_NOT_APPROVED",
+          message: "You must link your social media account and receive approval before joining this campaign.",
+        },
+      });
+      return;
+    }
+
     // Always derive Creator ID & identity server-side
     const creatorCode =
       user.creatorProfile?.creatorCode || (await ensureCreatorProfileAndCode(user.id));

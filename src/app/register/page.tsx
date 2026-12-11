@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { siteConfig } from "@/site.config";
 import { ArrowRight, AlertTriangle, CheckCircle2 } from "lucide-react";
@@ -16,6 +16,16 @@ export default function RegisterPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [registered, setRegistered] = useState(false);
+  const [loginHref, setLoginHref] = useState("/login");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const r = params.get("redirect");
+    if (r && r.startsWith("/") && !r.startsWith("//") && !r.startsWith("/admin")) {
+      setLoginHref(`/login?redirect=${encodeURIComponent(r)}`);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -240,7 +250,7 @@ export default function RegisterPage() {
 
           <div className="pt-2 text-center text-xs text-text-subtle">
             Already have an account?{" "}
-            <Link href="/login" className="text-accent hover:underline font-medium">
+            <Link href={loginHref} className="text-accent hover:underline font-medium">
               Sign in
             </Link>
           </div>
