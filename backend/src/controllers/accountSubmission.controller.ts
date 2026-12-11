@@ -168,18 +168,138 @@ export async function confirmAccountSubmissionBio(
   }
 }
 
-// Admin: List all account submissions
+async function ensureDefaultAccountSubmissionCampaign() {
+  const count = await prisma.accountSubmissionCampaign.count();
+  if (count === 0) {
+    await prisma.accountSubmissionCampaign.create({
+      data: { name: "Sad Baby x Nook Nooks", isActive: true, sortOrder: 0 },
+    });
+  }
+}
+
+// Public (unlisted link): Get active selectable campaigns
+export async function getPublicAccountSubmissionCampaigns(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    await ensureDefaultAccountSubmissionCampaign();
+    const campaigns = await prisma.accountSubmissionCampaign.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    });
+    res.json({ success: true, data: campaigns });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Admin: List all account submission campaigns
+export async function getAdminAccountSubmissionCampaigns(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    await ensureDefaultAccountSubmissionCampaign();
+    const campaigns = await prisma.accountSubmissionCampaign.findMany({
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    });
+    res.json({ success: true, data: campaigns });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Admin: Create account submission campaign
+export async function createAdminAccountSubmissionCampaign(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const schema = z.object({
+      name: z.string().trim().min(2, "Campaign name must be at least 2 characters").max(120),
+    });
+    const { name } = schema.parse(req.body);
+    const created = await prisma.accountSubmissionCampaign.create({
+      data: { name, isActive: true },
+    });
+    res.status(201).json({ success: true, data: created });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Admin: Update account submission campaign (rename or toggle active)
+export async function updateAdminAccountSubmissionCampaign(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { id } = req.params;
+    const schema = z.object({
+      name: z.string().trim().min(2).max(120).optional(),
+      isActive: z.boolean().optional(),
+    });
+    const body = schema.parse(req.body);
+    const existing = await prisma.accountSubmissionCampaign.findUnique({ where: { id } });
+    if (!existing) {
+      res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Campaign not found" } });
+      return;
+    }
+
+    const updated = await prisma.accountSubmissionCampaign.update({
+      where: { id },
+      data: body,
+    });
+
+    // Keep existing submissions aligned if admin renamed the campaign
+    if (body.name && body.name !== existing.name) {
+      await prisma.accountSubmission.updateMany({
+        where: { campaignName: existing.name },
+        data: { campaignName: body.name },
+      });
+    }
+
+    res.json({ success: true, data: updated });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Admin: Delete account submission campaign
+export async function deleteAdminAccountSubmissionCampaign(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { id } = req.params;
+    await prisma.accountSubmissionCampaign.delete({ where: { id } });
+    res.json({ success: true, message: "Campaign deleted" });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Admin: List all account submissions (with campaign categorization)
 export async function getAdminAccountSubmissions(
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
+    await ensureDefaultAccountSubmissionCampaign();
     const search = (req.query.search as string) || "";
     const status = (req.query.status as string) || "";
+    const campaignName = (req.query.campaignName as string) || "";
 
     const where: any = {};
     if (status) where.status = status;
+    if (campaignName) where.campaignName = campaignName;
     if (search.trim()) {
       const q = search.trim();
       where.OR = [
@@ -190,14 +310,22 @@ export async function getAdminAccountSubmissions(
       ];
     }
 
-    const [items, allCounts] = await Promise.all([
+    const [items, allCounts, campaignGroups, campaigns] = await Promise.all([
       prisma.accountSubmission.findMany({
         where,
         orderBy: { createdAt: "desc" },
       }),
       prisma.accountSubmission.groupBy({
         by: ["status"],
+        where: campaignName ? { campaignName } : undefined,
         _count: { status: true },
+      }),
+      prisma.accountSubmission.groupBy({
+        by: ["campaignName"],
+        _count: { campaignName: true },
+      }),
+      prisma.accountSubmissionCampaign.findMany({
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       }),
     ]);
 
@@ -220,7 +348,12 @@ export async function getAdminAccountSubmissions(
       if (row.status === "REJECTED") stats.rejected = c;
     }
 
-    res.json({ success: true, stats, data: items });
+    const campaignCounts: Record<string, number> = {};
+    for (const cg of campaignGroups) {
+      campaignCounts[cg.campaignName] = cg._count.campaignName;
+    }
+
+    res.json({ success: true, stats, campaignCounts, campaigns, data: items });
   } catch (err) {
     next(err);
   }

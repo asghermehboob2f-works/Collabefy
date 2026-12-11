@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 
 const STORAGE_KEY = "collabefy_account_submission_token";
-const CAMPAIGN_NAME = "Sad Baby x Nook Nooks";
+const DEFAULT_CAMPAIGN_NAME = "Sad Baby x Nook Nooks";
 
 interface AccountSubmissionRecord {
   id: string;
@@ -42,6 +42,8 @@ interface AccountSubmissionRecord {
 export default function AccountSubmissionPage() {
   const [session, setSession] = useState<AccountSubmissionRecord | null>(null);
   const [initializing, setInitializing] = useState(true);
+  const [availableCampaigns, setAvailableCampaigns] = useState<Array<{ id: string; name: string }>>([]);
+  const [selectedCampaign, setSelectedCampaign] = useState(DEFAULT_CAMPAIGN_NAME);
 
   const [instagramUrl, setInstagramUrl] = useState("");
   const [discordUsername, setDiscordUsername] = useState("");
@@ -80,8 +82,19 @@ export default function AccountSubmissionPage() {
     }
   }, []);
 
-  // On mount: resume from ?id=... or localStorage automatically
+  // Load selectable campaigns & resume from ?id=... or localStorage automatically
   useEffect(() => {
+    apiGet<{ success: boolean; data: Array<{ id: string; name: string }> }>(
+      "/api/v1/account-submissions/campaigns"
+    )
+      .then((res) => {
+        if (res?.data && res.data.length > 0) {
+          setAvailableCampaigns(res.data);
+          setSelectedCampaign(res.data[0].name);
+        }
+      })
+      .catch(() => {});
+
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const urlToken = params.get("id");
@@ -117,7 +130,7 @@ export default function AccountSubmissionPage() {
         {
           instagramUrl: instagramUrl.trim(),
           discordUsername: discordUsername.trim(),
-          campaignName: CAMPAIGN_NAME,
+          campaignName: selectedCampaign || DEFAULT_CAMPAIGN_NAME,
         }
       );
       if (res?.data) {
@@ -194,7 +207,7 @@ export default function AccountSubmissionPage() {
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-[11px] font-mono font-semibold text-accent uppercase tracking-wider">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>{session?.campaignName || CAMPAIGN_NAME}</span>
+            <span>{session?.campaignName || selectedCampaign || DEFAULT_CAMPAIGN_NAME}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-text">
             Clipper Account Verification
@@ -258,17 +271,31 @@ export default function AccountSubmissionPage() {
             <form onSubmit={handleSubmitForm} className="space-y-5">
               <div>
                 <label className="text-[11px] font-mono text-white/50 uppercase tracking-wider block mb-1.5">
-                  Campaign
+                  Select Campaign <span className="text-danger">*</span>
                 </label>
-                <div className="w-full rounded-xl border border-white/10 bg-[#1A1C20] px-4 py-3 flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-white">
-                    {CAMPAIGN_NAME}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 border border-accent/25 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-accent">
-                    <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                    ACTIVE
-                  </span>
-                </div>
+                {availableCampaigns.length > 1 ? (
+                  <select
+                    value={selectedCampaign}
+                    onChange={(e) => setSelectedCampaign(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#1A1C20] px-4 py-3 text-sm font-semibold text-white focus:border-accent focus:outline-none"
+                  >
+                    {availableCampaigns.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="w-full rounded-xl border border-white/10 bg-[#1A1C20] px-4 py-3 flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-white">
+                      {selectedCampaign}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 border border-accent/25 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-accent">
+                      <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                      ACTIVE
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -286,7 +313,7 @@ export default function AccountSubmissionPage() {
                   className="w-full rounded-lg border border-border bg-surface-2 px-3.5 py-2.5 text-sm font-mono text-text placeholder:text-text-subtle focus:border-accent focus:outline-none"
                 />
                 <p className="text-[11px] text-text-subtle mt-1.5">
-                  Enter the Instagram profile URL you created for {CAMPAIGN_NAME}.
+                  Enter the Instagram profile URL you created for {selectedCampaign}.
                 </p>
               </div>
 

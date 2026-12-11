@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { apiGet, apiPost, apiDelete } from "@/lib/api-client";
+import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/api-client";
 import {
   Link2,
   Search,
@@ -13,6 +13,9 @@ import {
   XCircle,
   Copy,
   Check,
+  Plus,
+  Edit3,
+  Layers,
 } from "lucide-react";
 
 interface AccountSubmissionItem {
@@ -32,6 +35,12 @@ interface AccountSubmissionItem {
   createdAt: string;
 }
 
+interface CampaignOption {
+  id: string;
+  name: string;
+  isActive: boolean;
+}
+
 const STATUS_STYLE: Record<string, string> = {
   WAITING_FOR_CODE: "bg-amber-500/10 text-amber-300 border-amber-500/30",
   CODE_SENT: "bg-blue-500/10 text-blue-300 border-blue-500/30",
@@ -42,6 +51,8 @@ const STATUS_STYLE: Record<string, string> = {
 
 export default function AdminAccountSubmissionsPage() {
   const [items, setItems] = useState<AccountSubmissionItem[]>([]);
+  const [campaigns, setCampaigns] = useState<CampaignOption[]>([]);
+  const [campaignCounts, setCampaignCounts] = useState<Record<string, number>>({});
   const [stats, setStats] = useState({
     total: 0,
     waitingForCode: 0,
@@ -53,6 +64,13 @@ export default function AdminAccountSubmissionsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [campaignFilter, setCampaignFilter] = useState("");
+
+  // Campaign manager state
+  const [showCampaignManager, setShowCampaignManager] = useState(false);
+  const [newCampaignName, setNewCampaignName] = useState("");
+  const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
+  const [editingCampaignName, setEditingCampaignName] = useState("");
 
   // Per-row input buffers
   const [codeInputs, setCodeInputs] = useState<Record<string, string>>({});
@@ -68,27 +86,85 @@ export default function AdminAccountSubmissionsPage() {
       const params = new URLSearchParams();
       if (search.trim()) params.set("search", search.trim());
       if (statusFilter) params.set("status", statusFilter);
+      if (campaignFilter) params.set("campaignName", campaignFilter);
 
       const res = await apiGet<{
         success: boolean;
         stats: typeof stats;
+        campaigns: CampaignOption[];
+        campaignCounts: Record<string, number>;
         data: AccountSubmissionItem[];
       }>(`/api/v1/account-submissions/admin/all?${params.toString()}`);
 
       if (res?.success) {
         setItems(res.data || []);
         if (res.stats) setStats(res.stats);
+        if (res.campaigns) setCampaigns(res.campaigns);
+        if (res.campaignCounts) setCampaignCounts(res.campaignCounts);
       }
     } catch (err: any) {
       setFeedback({ type: "err", text: err?.message || "Failed to load account submissions" });
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter]);
+  }, [search, statusFilter, campaignFilter]);
 
   useEffect(() => {
     fetchItems();
   }, [fetchItems]);
+
+  const handleAddCampaign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCampaignName.trim()) return;
+    try {
+      setFeedback(null);
+      await apiPost("/api/v1/account-submissions/admin/campaigns", {
+        name: newCampaignName.trim(),
+      });
+      setNewCampaignName("");
+      setFeedback({ type: "ok", text: "Campaign added to /accountsubmission selector." });
+      await fetchItems();
+    } catch (err: any) {
+      setFeedback({ type: "err", text: err?.message || "Failed to add campaign" });
+    }
+  };
+
+  const handleSaveCampaignRename = async (id: string) => {
+    if (!editingCampaignName.trim()) return;
+    try {
+      setFeedback(null);
+      await apiPatch(`/api/v1/account-submissions/admin/campaigns/${id}`, {
+        name: editingCampaignName.trim(),
+      });
+      setEditingCampaignId(null);
+      setEditingCampaignName("");
+      setFeedback({ type: "ok", text: "Campaign name updated." });
+      await fetchItems();
+    } catch (err: any) {
+      setFeedback({ type: "err", text: err?.message || "Failed to rename campaign" });
+    }
+  };
+
+  const handleToggleCampaignActive = async (c: CampaignOption) => {
+    try {
+      await apiPatch(`/api/v1/account-submissions/admin/campaigns/${c.id}`, {
+        isActive: !c.isActive,
+      });
+      await fetchItems();
+    } catch (err: any) {
+      setFeedback({ type: "err", text: err?.message || "Failed to update campaign" });
+    }
+  };
+
+  const handleDeleteCampaign = async (id: string) => {
+    try {
+      await apiDelete(`/api/v1/account-submissions/admin/campaigns/${id}`);
+      if (campaignFilter) setCampaignFilter("");
+      await fetchItems();
+    } catch (err: any) {
+      setFeedback({ type: "err", text: err?.message || "Failed to delete campaign" });
+    }
+  };
 
   const handleSendCode = async (id: string) => {
     const bioCode = (codeInputs[id] || "").trim();
@@ -167,6 +243,8 @@ export default function AdminAccountSubmissionsPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const totalAllCampaigns = Object.values(campaignCounts).reduce((a, b) => a + b, 0);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -177,10 +255,18 @@ export default function AdminAccountSubmissionsPage() {
           </div>
           <h1 className="text-2xl font-bold text-white">Account Submissions</h1>
           <p className="text-sm text-white/55 mt-1">
-            Send manual bio verification codes and final campaign links to clippers using /accountsubmission.
+            Manage selectable campaigns, categorize submissions, and send bio verification codes &amp; links.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowCampaignManager((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white transition"
+          >
+            <Layers className="w-3.5 h-3.5 text-accent" />
+            <span>Manage Campaigns ({campaigns.length})</span>
+          </button>
           <button
             type="button"
             onClick={copyShareUrl}
@@ -197,6 +283,135 @@ export default function AdminAccountSubmissionsPage() {
             Refresh
           </button>
         </div>
+      </div>
+
+      {/* Manage Selectable Campaigns Drawer */}
+      {showCampaignManager && (
+        <div className="rounded-xl bg-[#0D1117] border border-accent/30 p-4 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-white">
+              Editable Campaigns for /accountsubmission
+            </h2>
+          </div>
+          <form onSubmit={handleAddCampaign} className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={newCampaignName}
+              onChange={(e) => setNewCampaignName(e.target.value)}
+              placeholder="Add new campaign name (e.g. Summer Drop Campaign)..."
+              className="flex-1 px-3 py-2 rounded-lg bg-black/50 border border-white/10 text-xs text-white"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-accent text-black text-xs font-bold hover:opacity-95"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Campaign</span>
+            </button>
+          </form>
+
+          <div className="divide-y divide-white/10">
+            {campaigns.map((c) => (
+              <div key={c.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                {editingCampaignId === c.id ? (
+                  <div className="flex flex-1 items-center gap-2">
+                    <input
+                      type="text"
+                      value={editingCampaignName}
+                      onChange={(e) => setEditingCampaignName(e.target.value)}
+                      className="flex-1 px-2.5 py-1.5 rounded bg-black/60 border border-accent/40 text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSaveCampaignRename(c.id)}
+                      className="px-3 py-1.5 rounded bg-accent text-black font-bold"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingCampaignId(null)}
+                      className="px-2.5 py-1.5 rounded bg-white/10 text-white"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-white">{c.name}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
+                          c.isActive
+                            ? "bg-emerald-500/15 text-emerald-300"
+                            : "bg-white/10 text-white/45"
+                        }`}
+                      >
+                        {c.isActive ? "ACTIVE" : "HIDDEN"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCampaignId(c.id);
+                          setEditingCampaignName(c.name);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-white/80"
+                      >
+                        <Edit3 className="w-3 h-3" />
+                        <span>Rename</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCampaignActive(c)}
+                        className="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-white/80"
+                      >
+                        {c.isActive ? "Hide" : "Activate"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCampaign(c.id)}
+                        className="px-2.5 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Campaign Categorization Tabs */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <button
+          type="button"
+          onClick={() => setCampaignFilter("")}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition ${
+            campaignFilter === ""
+              ? "bg-accent text-black border-accent"
+              : "bg-[#0D1117] text-white/70 border-white/10 hover:text-white"
+          }`}
+        >
+          All Campaigns ({totalAllCampaigns})
+        </button>
+        {campaigns.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => setCampaignFilter(c.name)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition ${
+              campaignFilter === c.name
+                ? "bg-accent text-black border-accent"
+                : "bg-[#0D1117] text-white/70 border-white/10 hover:text-white"
+            }`}
+          >
+            {c.name} ({campaignCounts[c.name] || 0})
+          </button>
+        ))}
       </div>
 
       {/* Stats */}
@@ -261,7 +476,7 @@ export default function AdminAccountSubmissionsPage() {
         <div className="p-12 text-center text-white/50 text-sm">Loading submissions...</div>
       ) : items.length === 0 ? (
         <div className="rounded-xl bg-[#0D1117] border border-white/10 p-12 text-center text-white/45 text-sm">
-          No account submissions yet. Share your unlisted <code className="text-accent">/accountsubmission</code> link to begin.
+          No account submissions found for this view.
         </div>
       ) : (
         <div className="space-y-4">
@@ -286,7 +501,7 @@ export default function AdminAccountSubmissionsPage() {
                     >
                       {item.status.replace(/_/g, " ")}
                     </span>
-                    <span className="text-[11px] font-mono text-white/45">
+                    <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[11px] font-mono text-white/70">
                       {item.campaignName}
                     </span>
                   </div>
@@ -317,28 +532,11 @@ export default function AdminAccountSubmissionsPage() {
                 </button>
               </div>
 
-              {/* Current sent code / link display */}
-              {(item.bioCode || item.finalLink) && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-black/30 border border-white/10 rounded-lg p-3">
-                  <div>
-                    <span className="text-white/45 block mb-0.5">Sent Bio Code:</span>
-                    <span className="font-mono text-white">{item.bioCode || "—"}</span>
-                  </div>
-                  <div>
-                    <span className="text-white/45 block mb-0.5">Sent Final Link:</span>
-                    {item.finalLink ? (
-                      <a
-                        href={item.finalLink}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-mono text-emerald-400 hover:underline break-all"
-                      >
-                        {item.finalLink}
-                      </a>
-                    ) : (
-                      <span className="text-white/45">—</span>
-                    )}
-                  </div>
+              {/* Sent Bio Code (only shown when sent) */}
+              {item.bioCode && (
+                <div className="text-xs bg-black/30 border border-white/10 rounded-lg p-3">
+                  <span className="text-white/45 block mb-0.5">Sent Bio Code:</span>
+                  <span className="font-mono text-white break-words">{item.bioCode}</span>
                 </div>
               )}
 
