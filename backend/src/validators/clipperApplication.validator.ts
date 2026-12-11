@@ -47,10 +47,8 @@ export const clipperApplicationSubmitSchema = z.object({
     .default("COLLABEFY_MANAGED"),
   authorizationConfirmed: z
     .boolean()
-    .refine((val) => val === true, {
-      message:
-        "You must confirm that this is a Collabefy-owned or authorized campaign account.",
-    }),
+    .optional()
+    .default(true),
 });
 
 export const clipperApplicationUpdateSchema = clipperApplicationSubmitSchema.partial();

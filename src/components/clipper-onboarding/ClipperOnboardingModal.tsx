@@ -14,6 +14,8 @@ import {
   ExternalLink,
   Edit3,
   Send,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 const DISCORD_ONBOARDING_URL = "https://discord.gg/jReYUWAuj";
@@ -46,10 +48,10 @@ export function ClipperOnboardingModal({
   const [accountUsername, setAccountUsername] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
   const [accountPassword, setAccountPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [accountType, setAccountType] = useState<
     "COLLABEFY_MANAGED" | "AUTHORIZED_CAMPAIGN_ACCOUNT" | "DELEGATED_META_ACCESS"
   >("COLLABEFY_MANAGED");
-  const [authorizationConfirmed, setAuthorizationConfirmed] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +68,6 @@ export function ClipperOnboardingModal({
       setAccountUsername(existingApplication.campaignAccount?.accountUsername || "");
       setAccountEmail(existingApplication.campaignAccount?.accountEmail || "");
       setAccountType(existingApplication.accountType || "COLLABEFY_MANAGED");
-      setAuthorizationConfirmed(Boolean(existingApplication.authorizationConfirmed));
 
       if (
         ["SUBMITTED", "VERIFICATION_PENDING", "UNDER_REVIEW"].includes(
@@ -122,12 +123,6 @@ export function ClipperOnboardingModal({
       setError("Please provide the password for this authorized campaign account (minimum 4 characters).");
       return false;
     }
-    if (!authorizationConfirmed) {
-      setError(
-        "You must confirm that this is a Collabefy-owned or authorized campaign account."
-      );
-      return false;
-    }
     return true;
   };
 
@@ -143,7 +138,7 @@ export function ClipperOnboardingModal({
         accountEmail: accountEmail.trim(),
         accountPassword: accountPassword || undefined,
         accountType,
-        authorizationConfirmed,
+        authorizationConfirmed: true,
       };
 
       const isEditableUpdate =
@@ -365,31 +360,29 @@ export function ClipperOnboardingModal({
                   Instagram Account Password{" "}
                   {accountType !== "DELEGATED_META_ACCESS" && <span className="text-danger">*</span>}
                 </label>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={accountPassword}
-                  onChange={(e) => setAccountPassword(e.target.value)}
-                  placeholder={
-                    existingApplication?.campaignAccount?.hasStoredCredential
-                      ? "Leave blank to keep existing stored credential"
-                      : "Enter authorized campaign account password"
-                  }
-                  className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-xs font-mono text-text focus:border-accent focus:outline-none"
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={accountPassword}
+                    onChange={(e) => setAccountPassword(e.target.value)}
+                    placeholder={
+                      existingApplication?.campaignAccount?.hasStoredCredential
+                        ? "Leave blank to keep existing stored credential"
+                        : "Enter authorized campaign account password"
+                    }
+                    className="w-full rounded-md border border-border bg-surface-2 pl-3.5 pr-10 py-2.5 text-xs font-mono text-text focus:border-accent focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-text-subtle hover:text-text transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
-
-              <label className="flex items-start gap-2.5 p-3.5 rounded-lg border border-border bg-surface-2/40 cursor-pointer text-xs text-text-muted leading-relaxed">
-                <input
-                  type="checkbox"
-                  checked={authorizationConfirmed}
-                  onChange={(e) => setAuthorizationConfirmed(e.target.checked)}
-                  className="mt-0.5 rounded border-border accent-accent"
-                />
-                <span>
-                  I confirm that this is a Collabefy-owned or authorized campaign account and that I am authorized to provide these credentials for campaign management.
-                </span>
-              </label>
 
               <div className="pt-2 flex items-center justify-between">
                 <button
