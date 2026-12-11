@@ -627,6 +627,40 @@ export async function deleteAdminCampaign(req: Request, res: Response, next: Nex
         where: { campaignId: id },
       });
 
+      await tx.campaignMembership.deleteMany({
+        where: { campaignId: id },
+      });
+
+      await tx.clipperApplicationAuditLog.deleteMany({
+        where: { application: { campaignId: id } },
+      });
+
+      await tx.clipperApplication.deleteMany({
+        where: { campaignId: id },
+      });
+
+      await tx.credentialAccessLog.deleteMany({
+        where: { campaignAccount: { campaignId: id } },
+      });
+
+      const camAccounts = await tx.campaignInstagramAccount.findMany({
+        where: { campaignId: id },
+        select: { encryptedCredentialRef: true },
+      });
+      const secretIds = camAccounts
+        .map((a) => a.encryptedCredentialRef)
+        .filter((v): v is string => Boolean(v));
+
+      await tx.campaignInstagramAccount.deleteMany({
+        where: { campaignId: id },
+      });
+
+      if (secretIds.length > 0) {
+        await tx.credentialVaultSecret.deleteMany({
+          where: { id: { in: secretIds } },
+        });
+      }
+
       await tx.campaignApplication.deleteMany({
         where: { campaignId: id },
       });
