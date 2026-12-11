@@ -588,3 +588,25 @@ model CampaignMembership {
   @@index([userId])
 }
 
+model AccountSubmission {
+  id              String    @id @default(cuid())
+  resumeToken     String    @unique
+  referenceCode   String    @unique
+  campaignName    String    @default("Sad Baby x Nook Nooks")
+  instagramUrl    String
+  discordUsername String
+  status          String    @default("WAITING_FOR_CODE") // WAITING_FOR_CODE, CODE_SENT, BIO_CONFIRMED, LINK_SENT, REJECTED
+  bioCode         String?
+  codeSentAt      DateTime?
+  bioConfirmedAt  DateTime?
+  finalLink       String?
+  adminNote       String?
+  linkSentAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+  @@index([discordUsername])
+  @@index([createdAt])
+}
+

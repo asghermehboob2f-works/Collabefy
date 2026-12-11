@@ -13,6 +13,7 @@ import mediaRoutes from "./media.routes.js";
 import participationRoutes from "./participation.routes.js";
 import creatorFeedRoutes from "./creatorFeed.routes.js";
 import clipperApplicationRoutes from "./clipperApplication.routes.js";
+import accountSubmissionRoutes from "./accountSubmission.routes.js";
 import { prisma } from "../database/prisma.js";
 
 const apiRouter = Router();
@@ -53,6 +54,7 @@ apiRouter.use("/admin", adminRoutes);
 apiRouter.use("/media", mediaRoutes);
 apiRouter.use("/participations", participationRoutes);
 apiRouter.use("/creator-feed", creatorFeedRoutes);
+apiRouter.use("/account-submissions", accountSubmissionRoutes);
 apiRouter.use("/", clipperApplicationRoutes);
 
 export default apiRouter;

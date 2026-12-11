@@ -24,6 +24,7 @@ import {
   FileText,
   Menu,
   X,
+  Link2,
 } from "lucide-react";
 
 const ALLOWED_ADMIN_ROLES = ["super_admin", "admin", "campaign_manager", "finance_manager", "support_manager"];
@@ -158,6 +159,7 @@ export default function AdminLayout({
     { label: "Discord Submissions", href: "/admin/submissions/discord", icon: Hash },
     { label: "Website Signups", href: "/admin/website-signups", icon: Globe },
     { label: "Clipper Applications", href: "/admin/clipper-applications", icon: ShieldCheck },
+    { label: "Account Submissions", href: "/admin/account-submissions", icon: Link2 },
     { label: "Campaign Participants", href: "/admin/participants", icon: Users },
     { label: "Campaign Proofs", href: "/admin/submissions", icon: FileCheck },
     { label: "Finance & Payouts", href: "/admin/finance", icon: DollarSign },
