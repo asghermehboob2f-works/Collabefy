@@ -105,5 +105,5 @@ export const credentialRotateSchema = z.object({
 });
 
 export const credentialRevealSchema = z.object({
-  adminPassword: z.string().min(1, "Fresh administrator password confirmation is required"),
+  adminPassword: z.string().optional(),
 });

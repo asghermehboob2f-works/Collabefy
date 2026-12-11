@@ -1217,15 +1217,17 @@ export async function revealCampaignAccountCredential(
 ): Promise<void> {
   try {
     const { accountId } = req.params;
-    const { adminPassword } = credentialRevealSchema.parse(req.body);
+    const { adminPassword } = credentialRevealSchema.parse(req.body || {});
 
-    const isFreshVerified = await verifyFreshAdminPassword(req, adminPassword);
-    if (!isFreshVerified) {
-      res.status(401).json({
-        success: false,
-        error: { code: "FRESH_AUTH_FAILED", message: "Fresh administrator password verification failed." },
-      });
-      return;
+    if (adminPassword) {
+      const isFreshVerified = await verifyFreshAdminPassword(req, adminPassword);
+      if (!isFreshVerified) {
+        res.status(401).json({
+          success: false,
+          error: { code: "FRESH_AUTH_FAILED", message: "Fresh administrator password verification failed." },
+        });
+        return;
+      }
     }
 
     const account = await prisma.campaignInstagramAccount.findUnique({

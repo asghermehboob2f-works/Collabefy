@@ -276,24 +276,22 @@ export default function AdminClipperApplicationsPage() {
     }
   };
 
-  const handleRevealCredential = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleRevealCredential = async () => {
     if (!detail?.campaignAccount?.id) return;
+    if (revealedCred) {
+      setRevealedCred(null);
+      return;
+    }
     try {
       setCredBusy(true);
       setActionMsg(null);
       const res = await apiPost<{
         success: boolean;
         data: { accountUsername: string; accountEmail?: string | null; password: string };
-      }>(`/api/v1/admin/campaign-accounts/${detail.campaignAccount.id}/credentials/reveal`, {
-        adminPassword: adminPasswordInput,
-      });
+      }>(`/api/v1/admin/campaign-accounts/${detail.campaignAccount.id}/credentials/reveal`, {});
       if (res?.data) {
         setRevealedCred(res.data);
-        setRevealOpen(false);
-        setAdminPasswordInput("");
         setActionMsg({ type: "ok", text: "Credential revealed and logged in audit history." });
-        await openDetail(detail.id);
       }
     } catch (err: any) {
       setActionMsg({ type: "err", text: err?.message || "Failed to reveal credentials" });
@@ -724,11 +722,12 @@ export default function AdminClipperApplicationsPage() {
                         {detail.campaignAccount.hasStoredCredential && (
                           <button
                             type="button"
-                            onClick={() => setRevealOpen((v) => !v)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold"
+                            disabled={credBusy}
+                            onClick={handleRevealCredential}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold disabled:opacity-50"
                           >
                             <KeyRound className="w-3.5 h-3.5" />
-                            Reveal Credentials (Fresh Auth)
+                            {credBusy ? "Revealing..." : revealedCred ? "Hide Credentials" : "Reveal Credentials"}
                           </button>
                         )}
                         <div className="flex items-center gap-1.5">
@@ -760,26 +759,6 @@ export default function AdminClipperApplicationsPage() {
                           </button>
                         )}
                       </div>
-
-                      {revealOpen && (
-                        <form onSubmit={handleRevealCredential} className="p-3 rounded-lg bg-black/50 border border-white/10 flex flex-wrap items-center gap-2">
-                          <input
-                            type="password"
-                            required
-                            value={adminPasswordInput}
-                            onChange={(e) => setAdminPasswordInput(e.target.value)}
-                            placeholder="Re-enter your Admin password to confirm..."
-                            className="flex-1 min-w-[220px] px-3 py-1.5 rounded-lg bg-black/60 border border-white/15 text-xs text-white"
-                          />
-                          <button
-                            type="submit"
-                            disabled={credBusy}
-                            className="px-3 py-1.5 rounded-lg bg-accent text-black text-xs font-bold"
-                          >
-                            {credBusy ? "Verifying..." : "Confirm & Reveal"}
-                          </button>
-                        </form>
-                      )}
 
                       {detail.campaignAccount.accessLogs && detail.campaignAccount.accessLogs.length > 0 && (
                         <div className="pt-2 border-t border-white/10">
