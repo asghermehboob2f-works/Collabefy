@@ -161,7 +161,14 @@ function LoginForm() {
 
           <div className="pt-2 text-center text-xs text-text-subtle">
             Don&apos;t have an account?{" "}
-            <Link href="/register" className="text-accent hover:underline font-medium">
+            <Link
+              href={
+                redirectTo && redirectTo !== "/profile"
+                  ? `/register?redirect=${encodeURIComponent(redirectTo)}`
+                  : "/register"
+              }
+              className="text-accent hover:underline font-medium"
+            >
               Join as Clipper
             </Link>
           </div>

@@ -78,7 +78,15 @@ export default function RegisterPage() {
         localStorage.removeItem("collabefy_admin_token");
       }
 
-      window.location.href = "/profile";
+      let safeRedirect = "/profile";
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const r = params.get("redirect");
+        if (r && r.startsWith("/") && !r.startsWith("//") && !r.startsWith("/admin")) {
+          safeRedirect = r;
+        }
+      }
+      window.location.href = safeRedirect;
     } catch {
       setError("Server is busy please open a ticket 🎟️ from support section");
       setRegistered(false);

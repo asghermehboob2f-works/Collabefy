@@ -49,7 +49,7 @@ export function CampaignAccessControls({
       setLoading(true);
       const token =
         typeof window !== "undefined"
-          ? localStorage.getItem("collabefy_token") || localStorage.getItem("collabefy_admin_token")
+          ? localStorage.getItem("collabefy_token")
           : null;
 
       if (!token) {
@@ -62,7 +62,12 @@ export function CampaignAccessControls({
       const res = await apiGet<{
         success: boolean;
         data: { application: any; membership: any };
-      }>(`/api/v1/campaigns/${campaignId}/clipper-application`).catch(() => null);
+      }>(`/api/v1/campaigns/${campaignId}/clipper-application`).catch((err: any) => {
+        if (err?.status === 401 && typeof window !== "undefined") {
+          localStorage.removeItem("collabefy_token");
+        }
+        return null;
+      });
 
       if (res?.data) {
         setApplication(res.data.application);
@@ -82,8 +87,7 @@ export function CampaignAccessControls({
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("action") === "link-account") {
-      const token =
-        localStorage.getItem("collabefy_token") || localStorage.getItem("collabefy_admin_token");
+      const token = localStorage.getItem("collabefy_token");
       if (token) {
         setOnboardingOpen(true);
       }
@@ -93,7 +97,7 @@ export function CampaignAccessControls({
   const requireAuthOrRedirect = (intendedAction: string): boolean => {
     const token =
       typeof window !== "undefined"
-        ? localStorage.getItem("collabefy_token") || localStorage.getItem("collabefy_admin_token")
+        ? localStorage.getItem("collabefy_token")
         : null;
     if (!token) {
       const redirectUrl = `/campaigns/${campaignSlug}?action=${intendedAction}`;
