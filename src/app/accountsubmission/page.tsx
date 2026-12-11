@@ -205,7 +205,47 @@ export default function AccountSubmissionPage() {
         </div>
 
         {/* Main Card */}
-        <div className="rounded-2xl border border-border bg-surface-1 p-5 sm:p-7 shadow-2xl space-y-6">
+        <div className="rounded-2xl border border-white/10 bg-[#141518] p-5 sm:p-7 shadow-2xl space-y-6">
+          {/* 3-Step Progress Indicator */}
+          <div className="grid grid-cols-3 gap-2 text-[11px] font-mono">
+            {[
+              {
+                label: "1. Submit Account",
+                active: !session,
+                done: Boolean(session),
+              },
+              {
+                label: "2. Verify Bio",
+                active:
+                  session?.status === "WAITING_FOR_CODE" ||
+                  session?.status === "CODE_SENT",
+                done:
+                  session?.status === "BIO_CONFIRMED" ||
+                  session?.status === "LINK_SENT",
+              },
+              {
+                label: "3. Get Link",
+                active:
+                  session?.status === "BIO_CONFIRMED" ||
+                  session?.status === "LINK_SENT",
+                done: session?.status === "LINK_SENT",
+              },
+            ].map((step) => (
+              <div
+                key={step.label}
+                className={`text-center py-2 px-2 rounded-lg border transition-colors ${
+                  step.done
+                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300 font-semibold"
+                    : step.active
+                    ? "bg-accent/15 border-accent/40 text-accent font-semibold"
+                    : "bg-[#1A1C20] border-white/10 text-white/40"
+                }`}
+              >
+                {step.label}
+              </div>
+            ))}
+          </div>
+
           {error && (
             <div className="rounded-xl border border-danger/40 bg-danger/10 p-3.5 flex items-start gap-2.5 text-xs text-danger">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -217,15 +257,18 @@ export default function AccountSubmissionPage() {
           {!session && (
             <form onSubmit={handleSubmitForm} className="space-y-5">
               <div>
-                <label className="text-xs font-mono text-text-subtle uppercase block mb-1.5">
+                <label className="text-[11px] font-mono text-white/50 uppercase tracking-wider block mb-1.5">
                   Campaign
                 </label>
-                <input
-                  type="text"
-                  readOnly
-                  value={CAMPAIGN_NAME}
-                  className="w-full rounded-lg border border-border bg-surface-2/60 px-3.5 py-2.5 text-sm font-semibold text-text-muted cursor-not-allowed"
-                />
+                <div className="w-full rounded-xl border border-white/10 bg-[#1A1C20] px-4 py-3 flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-white">
+                    {CAMPAIGN_NAME}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 border border-accent/25 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-accent">
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                    ACTIVE
+                  </span>
+                </div>
               </div>
 
               <div>
@@ -293,7 +336,7 @@ export default function AccountSubmissionPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-border bg-surface-2/60 p-4 text-left space-y-2 text-xs">
+              <div className="rounded-xl border border-white/10 bg-[#1A1C20] p-4 text-left space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
                   <span className="text-text-subtle">Discord:</span>
                   <span className="font-mono text-text">{session.discordUsername}</span>
@@ -363,7 +406,7 @@ export default function AccountSubmissionPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border bg-surface-2/60 p-3.5 text-xs flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-white/10 bg-[#1A1C20] p-3.5 text-xs flex items-center justify-between gap-2">
                 <span className="text-text-subtle shrink-0">Target Account:</span>
                 <a
                   href={session.instagramUrl}
@@ -440,7 +483,7 @@ export default function AccountSubmissionPage() {
               </div>
 
               {session.adminNote && (
-                <div className="rounded-xl border border-border bg-surface-2/60 p-3.5 text-xs text-text-muted">
+                <div className="rounded-xl border border-white/10 bg-[#1A1C20] p-3.5 text-xs text-text-muted">
                   <span className="font-mono text-accent uppercase block mb-1">Note from Team:</span>
                   {session.adminNote}
                 </div>
