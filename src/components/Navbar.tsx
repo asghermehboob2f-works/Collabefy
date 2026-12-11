@@ -63,17 +63,17 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-white/[0.08] bg-[#090A0C]/85 backdrop-blur-md transition-colors">
-      <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 2xl:px-24 flex h-14 items-center justify-between">
+      <div className="w-full px-4 sm:px-10 lg:px-16 xl:px-20 2xl:px-24 flex h-14 items-center justify-between gap-2">
 
         {/* Brand Logo & Wordmark + Desktop Nav Links */}
-        <div className="flex items-center gap-7 lg:gap-9">
-          <Link href="/" className="group flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-7 lg:gap-9 min-w-0">
+          <Link href="/" className="group flex items-center gap-2 sm:gap-2.5 shrink-0">
             <img
               src="/media/logo.png"
               alt={siteConfig.name}
-              className="h-8 w-8 rounded-md object-contain transition-transform group-hover:scale-105"
+              className="h-7 w-7 sm:h-8 sm:w-8 rounded-md object-contain transition-transform group-hover:scale-105"
             />
-            <span className="font-semibold text-lg tracking-tight text-text">{siteConfig.name}</span>
+            <span className="font-semibold text-base sm:text-lg tracking-tight text-text">{siteConfig.name}</span>
           </Link>
 
           {/* Desktop Nav Links (Clean, slim horizontal menu) */}
@@ -175,14 +175,14 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-white/10 bg-[#0E0F11] px-4 py-4 space-y-3 shadow-xl animate-fade-in">
-          <nav className="flex flex-col space-y-2">
+        <div className="md:hidden border-b border-white/10 bg-[#0E0F11] px-4 py-4 space-y-3 shadow-xl animate-fade-in max-h-[calc(100vh-3.5rem)] overflow-y-auto">
+          <nav className="flex flex-col space-y-1">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`text-sm font-medium py-1.5 px-2 rounded-md ${
+                className={`text-sm font-medium py-2.5 px-3 rounded-md ${
                   pathname === link.href ? "text-accent bg-accent/10" : "text-text-muted hover:text-white"
                 }`}
               >

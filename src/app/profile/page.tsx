@@ -414,7 +414,7 @@ export default function ProfilePage() {
           </button>
           <button
             onClick={() => setActiveTab("earnings")}
-            className={`pb-3 px-4 text-sm font-medium transition-colors border-b-2 -mb-px ${
+            className={`pb-3 px-4 text-sm font-medium whitespace-nowrap shrink-0 transition-colors border-b-2 -mb-px ${
               activeTab === "earnings"
                 ? "border-accent text-accent font-semibold"
                 : "border-transparent text-text-muted hover:text-text"
@@ -424,7 +424,7 @@ export default function ProfilePage() {
           </button>
           <button
             onClick={() => setActiveTab("settings")}
-            className={`pb-3 px-4 text-sm font-medium transition-colors border-b-2 -mb-px ${
+            className={`pb-3 px-4 text-sm font-medium whitespace-nowrap shrink-0 transition-colors border-b-2 -mb-px ${
               activeTab === "settings"
                 ? "border-accent text-accent font-semibold"
                 : "border-transparent text-text-muted hover:text-text"
@@ -434,7 +434,7 @@ export default function ProfilePage() {
           </button>
           <Link
             href="/submissions/dashboard"
-            className="pb-3 px-4 text-sm font-medium transition-colors border-b-2 -mb-px border-transparent text-text-muted hover:text-accent flex items-center gap-1.5"
+            className="pb-3 px-4 text-sm font-medium whitespace-nowrap shrink-0 transition-colors border-b-2 -mb-px border-transparent text-text-muted hover:text-accent flex items-center gap-1.5"
           >
             <span>Intake Submissions</span>
             <ExternalLink className="w-3.5 h-3.5" />

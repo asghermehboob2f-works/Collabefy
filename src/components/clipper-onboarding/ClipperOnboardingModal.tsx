@@ -172,10 +172,10 @@ export function ClipperOnboardingModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-6 overflow-y-auto">
-      <div className="relative w-full max-w-2xl rounded-2xl border border-border bg-surface-1 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-2.5 sm:p-6 overflow-y-auto">
+      <div className="relative w-full max-w-2xl rounded-2xl border border-border bg-surface-1 shadow-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-border bg-surface-2/70 flex items-center justify-between shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border bg-surface-2/70 flex items-center justify-between gap-2 shrink-0">
           <div>
             <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-accent">
               Clipper Onboarding • {campaignTitle}
@@ -198,7 +198,7 @@ export function ClipperOnboardingModal({
 
         {/* Step Indicator */}
         {step < 4 && (
-          <div className="px-6 py-3 border-b border-border bg-surface-2/30 flex items-center gap-2 text-[11px] font-mono">
+          <div className="px-4 sm:px-6 py-2.5 sm:py-3 border-b border-border bg-surface-2/30 flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono">
             {[
               { num: 1, label: "1. Clipper Info" },
               { num: 2, label: "2. Campaign Account" },
@@ -221,7 +221,7 @@ export function ClipperOnboardingModal({
         )}
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto space-y-5 flex-1">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
           {error && (
             <div className="rounded-lg border border-danger/40 bg-danger/10 p-3.5 flex items-start gap-2.5 text-xs text-danger">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />

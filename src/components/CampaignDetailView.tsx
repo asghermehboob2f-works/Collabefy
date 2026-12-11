@@ -74,57 +74,61 @@ export function CampaignDetailView({
           <span className="text-text truncate max-w-md font-medium">{campaign.title}</span>
         </div>
 
-        {/* 21:9 Cinematic Header Media Banner */}
-        <div className="relative aspect-[21/9] min-h-[220px] max-h-[380px] w-full rounded-2xl overflow-hidden border border-border bg-surface-2 mb-8 shadow-xl">
-          <img
-            src={campaign.coverImage}
-            alt={campaign.title}
-            className="h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/50 to-transparent" />
+        {/* Responsive Header Media Banner: Stacked cleanly on mobile, cinematic overlay on md+ desktop */}
+        <div className="rounded-2xl overflow-hidden border border-border bg-surface-1 mb-6 sm:mb-8 shadow-xl">
+          <div className="relative aspect-[16/9] md:aspect-[21/9] md:min-h-[260px] md:max-h-[380px] w-full bg-surface-2">
+            <img
+              src={campaign.coverImage}
+              alt={campaign.title}
+              className="h-full w-full object-cover"
+            />
+            <div className="hidden md:block absolute inset-0 bg-gradient-to-t from-bg via-bg/50 to-transparent" />
+          </div>
 
-          {/* Banner bottom info */}
-          <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-xl border border-border/80 bg-surface-1 p-1 shadow-2xl shrink-0 backdrop-blur-md">
-                <img
-                  src={campaign.brandLogo}
-                  alt={campaign.brandName}
-                  className="h-full w-full rounded-lg object-cover"
-                />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-mono font-semibold text-text-muted uppercase tracking-wider">
-                    {campaign.brandName} • {campaign.brandCategory}
-                  </span>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-surface-1/90 backdrop-blur-md px-2.5 py-0.5 text-[11px] font-mono font-bold text-accent border border-accent/20 shadow-sm">
-                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-                    <span>{statusMap.label}</span>
-                  </div>
+          {/* Info Block: Below poster on mobile (never overlaps artwork), overlaid at bottom on md+ desktop */}
+          <div className="p-4 sm:p-5 md:p-0 md:relative">
+            <div className="md:absolute md:bottom-6 md:left-6 md:right-6 flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
+              <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
+                <div className="h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16 rounded-xl border border-border/80 bg-surface-2 md:bg-surface-1 p-1 shadow-lg shrink-0 backdrop-blur-md">
+                  <img
+                    src={campaign.brandLogo}
+                    alt={campaign.brandName}
+                    className="h-full w-full rounded-lg object-cover"
+                  />
                 </div>
-                <h1 className="mt-1 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-text">
-                  {campaign.title}
-                </h1>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] sm:text-xs font-mono font-semibold text-text-muted uppercase tracking-wider break-words">
+                      {campaign.brandName} • {campaign.brandCategory}
+                    </span>
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 md:bg-surface-1/90 backdrop-blur-md px-2.5 py-0.5 text-[11px] font-mono font-bold text-accent border border-accent/20 shadow-sm shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+                      <span>{statusMap.label}</span>
+                    </div>
+                  </div>
+                  <h1 className="mt-1 text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold tracking-tight text-text break-words leading-tight">
+                    {campaign.title}
+                  </h1>
+                </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-2 self-start sm:self-end">
-              <div className="flex items-center gap-2 rounded-lg bg-surface-1/90 backdrop-blur-md px-3.5 py-1.5 border border-border text-text shadow-sm">
-                <span className="text-xs font-mono text-text-subtle mr-1">Platforms:</span>
-                {campaign.platforms.map((p) => (
-                  <PlatformIcon key={p} platform={p} className="w-4 h-4" />
-                ))}
+              <div className="flex items-center gap-2 self-start md:self-end shrink-0">
+                <div className="flex items-center gap-2 rounded-lg bg-surface-2 md:bg-surface-1/90 backdrop-blur-md px-3 py-1.5 border border-border text-text shadow-sm">
+                  <span className="text-xs font-mono text-text-subtle mr-0.5">Platforms:</span>
+                  {campaign.platforms.map((p) => (
+                    <PlatformIcon key={p} platform={p} className="w-4 h-4" />
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         {/* Interactive Tabs Navigation */}
-        <div className="flex items-center gap-2 border-b border-border mb-8 overflow-x-auto pb-px">
+        <div className="flex items-center gap-1 sm:gap-2 border-b border-border mb-6 sm:mb-8 overflow-x-auto pb-px">
           <button
             onClick={() => setActiveTab("overview")}
-            className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold border-b-2 transition-all whitespace-nowrap shrink-0 ${
               activeTab === "overview"
                 ? "border-accent text-accent bg-accent/5 rounded-t-lg"
                 : "border-transparent text-text-muted hover:text-text hover:border-border"
@@ -135,7 +139,7 @@ export function CampaignDetailView({
           </button>
           <button
             onClick={() => setActiveTab("rules")}
-            className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold border-b-2 transition-all whitespace-nowrap shrink-0 ${
               activeTab === "rules"
                 ? "border-accent text-accent bg-accent/5 rounded-t-lg"
                 : "border-transparent text-text-muted hover:text-text hover:border-border"
@@ -146,7 +150,7 @@ export function CampaignDetailView({
           </button>
           <button
             onClick={() => setActiveTab("leaderboard")}
-            className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
+            className={`flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold border-b-2 transition-all whitespace-nowrap shrink-0 ${
               activeTab === "leaderboard"
                 ? "border-accent text-accent bg-accent/5 rounded-t-lg"
                 : "border-transparent text-text-muted hover:text-text hover:border-border"
@@ -163,9 +167,9 @@ export function CampaignDetailView({
         </div>
 
         {/* Main Content Grid: Main Area (8 cols) + Sticky Right Sidebar (4 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* Main Area */}
-          <div className="lg:col-span-8 space-y-8">
+          <div className="lg:col-span-8 min-w-0 space-y-6 sm:space-y-8">
             {/* TAB 1: OVERVIEW */}
             {activeTab === "overview" && (
               <div className="space-y-8">
@@ -193,17 +197,17 @@ export function CampaignDetailView({
                 )}
 
                 {/* Campaign Description */}
-                <div className="rounded-xl border border-border bg-surface-1 p-6 space-y-4 shadow-sm">
+                <div className="rounded-xl border border-border bg-surface-1 p-4 sm:p-6 space-y-4 shadow-sm">
                   <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-accent">
                     Campaign Description
                   </h2>
-                  <div className="text-base text-text leading-relaxed whitespace-pre-line">
+                  <div className="text-sm sm:text-base text-text leading-relaxed whitespace-pre-line break-words">
                     {campaign.description}
                   </div>
                 </div>
 
                 {/* CAMPAIGN STATISTICS SECTION (Overview Section) */}
-                <div className="rounded-xl border border-border bg-surface-1 p-6 space-y-6 shadow-sm">
+                <div className="rounded-xl border border-border bg-surface-1 p-4 sm:p-6 space-y-6 shadow-sm">
                   <div>
                     <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-accent">
                       Campaign Statistics & Performance
@@ -505,8 +509,8 @@ export function CampaignDetailView({
                     </p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs font-mono">
+                  <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                    <table className="w-full min-w-[480px] text-left text-xs font-mono">
                       <thead>
                         <tr className="border-b border-border text-text-subtle">
                           <th className="pb-3 font-medium">Rank</th>
@@ -552,9 +556,9 @@ export function CampaignDetailView({
           </div>
 
           {/* Sticky Right Sidebar (4 cols) */}
-          <div className="lg:col-span-4 sticky top-24 space-y-6">
+          <div className="lg:col-span-4 min-w-0 lg:sticky lg:top-24 space-y-6">
             {/* Primary Action Card */}
-            <div className="rounded-xl border border-border bg-surface-1 p-6 space-y-6 shadow-xl">
+            <div className="rounded-xl border border-border bg-surface-1 p-4 sm:p-6 space-y-5 sm:space-y-6 shadow-xl">
               {/* Campaign Cover Thumbnail with Status Badge */}
               <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-border bg-surface-2">
                 <img

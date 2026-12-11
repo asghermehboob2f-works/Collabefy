@@ -22,6 +22,8 @@ import {
   Hash,
   Globe,
   FileText,
+  Menu,
+  X,
 } from "lucide-react";
 
 const ALLOWED_ADMIN_ROLES = ["super_admin", "admin", "campaign_manager", "finance_manager", "support_manager"];
@@ -34,6 +36,7 @@ export default function AdminLayout({
   const pathname = usePathname();
   const router = useRouter();
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean | null>(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [adminUser, setAdminUser] = useState<{ email: string; role: string; department?: string; name?: string }>({
     email: "admin@collabefy.com",
     role: "SUPER_ADMIN",
@@ -167,9 +170,9 @@ export default function AdminLayout({
 
   return (
     <div className="min-h-screen bg-bg flex flex-col md:flex-row border-t border-border">
-      {/* Left Rail Sidebar */}
-      <aside className="w-full md:w-64 border-r border-border bg-surface-1/80 shrink-0 flex flex-col">
-        <div className="p-4 border-b border-border flex items-center justify-between">
+      {/* Left Rail Sidebar (Desktop permanent, Mobile collapsible) */}
+      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-border bg-surface-1/80 shrink-0 flex flex-col">
+        <div className="p-3.5 sm:p-4 border-b border-border flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <img
               src="/media/logo.png"
@@ -180,80 +183,94 @@ export default function AdminLayout({
               Admin Portal
             </span>
           </div>
-          <span className="rounded bg-accent/10 border border-accent/20 px-1.5 py-0.5 text-[10px] font-mono text-accent font-semibold">
-            SECURE
-          </span>
-        </div>
-
-        {/* Staff Identity */}
-        <div className="p-4 border-b border-border/60 flex items-center gap-3 bg-surface-2/30">
-          <div className="relative shrink-0">
-            <div className="w-9 h-9 rounded-full bg-accent/15 border border-accent/30 flex items-center justify-center font-mono text-xs font-bold text-accent shadow-sm">
-              {adminUser.email ? adminUser.email.slice(0, 2).toUpperCase() : "AD"}
-            </div>
-            <span
-              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-surface-1"
-              title="Active Session"
-            />
-          </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="text-xs font-semibold text-text truncate" title={adminUser.email}>
-              {adminUser.email}
-            </div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="inline-flex items-center rounded bg-accent/10 border border-accent/25 px-1.5 py-0.5 text-[9px] font-mono font-semibold uppercase tracking-wider text-accent">
-                {adminUser.role.replace(/_/g, " ")}
-              </span>
-              <span className="text-[10px] text-text-muted truncate" title={adminUser.department || "Staff"}>
-                {adminUser.department || "Staff"}
-              </span>
-            </div>
+          <div className="flex items-center gap-2">
+            <span className="rounded bg-accent/10 border border-accent/20 px-1.5 py-0.5 text-[10px] font-mono text-accent font-semibold">
+              SECURE
+            </span>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              aria-label="Toggle admin menu"
+              className="md:hidden p-1.5 rounded-md border border-border bg-surface-2 text-text hover:text-accent"
+            >
+              {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
 
-        {/* Navigation items */}
-        <nav className="p-3 space-y-1 flex-1">
-          {adminNav.map((item) => {
-            const Icon = item.icon;
-            const isActive = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors ${
-                  isActive
-                    ? "bg-surface-3 text-accent font-semibold border border-accent/20"
-                    : "text-text-muted hover:text-text hover:bg-surface-2"
-                }`}
-              >
-                <Icon className={`w-4 h-4 ${isActive ? "text-accent" : "text-text-subtle"}`} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        <div className={`${mobileNavOpen ? "flex" : "hidden"} md:flex flex-col flex-1`}>
+          {/* Staff Identity */}
+          <div className="p-4 border-b border-border/60 flex items-center gap-3 bg-surface-2/30">
+            <div className="relative shrink-0">
+              <div className="w-9 h-9 rounded-full bg-accent/15 border border-accent/30 flex items-center justify-center font-mono text-xs font-bold text-accent shadow-sm">
+                {adminUser.email ? adminUser.email.slice(0, 2).toUpperCase() : "AD"}
+              </div>
+              <span
+                className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-surface-1"
+                title="Active Session"
+              />
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="text-xs font-semibold text-text truncate" title={adminUser.email}>
+                {adminUser.email}
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="inline-flex items-center rounded bg-accent/10 border border-accent/25 px-1.5 py-0.5 text-[9px] font-mono font-semibold uppercase tracking-wider text-accent">
+                  {adminUser.role.replace(/_/g, " ")}
+                </span>
+                <span className="text-[10px] text-text-muted truncate" title={adminUser.department || "Staff"}>
+                  {adminUser.department || "Staff"}
+                </span>
+              </div>
+            </div>
+          </div>
 
-        {/* Sign Out & Live Directory */}
-        <div className="p-3 border-t border-border/60 space-y-1">
-          <Link
-            href="/campaigns"
-            className="flex items-center justify-between px-3 py-2 rounded-md text-[11px] font-mono text-text-subtle hover:text-accent transition-colors"
-          >
-            <span>Public Marketplace</span>
-            <ExternalLink className="w-3 h-3" />
-          </Link>
-          <button
-            onClick={handleSignOut}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-[11px] font-mono text-danger hover:bg-danger/10 transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out of Admin</span>
-          </button>
+          {/* Navigation items */}
+          <nav className="p-3 space-y-1 flex-1 max-h-[60vh] md:max-h-none overflow-y-auto">
+            {adminNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileNavOpen(false)}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors ${
+                    isActive
+                      ? "bg-surface-3 text-accent font-semibold border border-accent/20"
+                      : "text-text-muted hover:text-text hover:bg-surface-2"
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${isActive ? "text-accent" : "text-text-subtle"}`} />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Sign Out & Live Directory */}
+          <div className="p-3 border-t border-border/60 space-y-1">
+            <Link
+              href="/campaigns"
+              onClick={() => setMobileNavOpen(false)}
+              className="flex items-center justify-between px-3 py-2 rounded-md text-[11px] font-mono text-text-subtle hover:text-accent transition-colors"
+            >
+              <span>Public Marketplace</span>
+              <ExternalLink className="w-3 h-3" />
+            </Link>
+            <button
+              onClick={handleSignOut}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-[11px] font-mono text-danger hover:bg-danger/10 transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out of Admin</span>
+            </button>
+          </div>
         </div>
       </aside>
 
       {/* Main Admin Content Area */}
-      <div className="flex-1 min-w-0 bg-bg p-6 sm:p-8">
+      <div className="flex-1 min-w-0 bg-bg p-4 sm:p-6 lg:p-8">
         {children}
       </div>
     </div>
