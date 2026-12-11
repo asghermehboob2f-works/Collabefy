@@ -34,33 +34,35 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
       className="group flex flex-col rounded-lg border border-border bg-surface-1 overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       {/* 16:9 Cover Image */}
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface-2">
-        <img
-          src={campaign.coverImage}
-          alt={campaign.title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-102"
-        />
-        {/* Subtle bottom gradient scrim */}
-        <div className="absolute inset-0 bg-gradient-to-t from-surface-1 via-transparent to-transparent opacity-90" />
+      <div className="relative">
+        <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface-2">
+          <img
+            src={campaign.coverImage || "/placeholder.png"}
+            alt={campaign.title}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-102"
+          />
+          {/* Subtle bottom gradient scrim */}
+          <div className="absolute inset-0 bg-gradient-to-t from-surface-1 via-transparent to-transparent opacity-90" />
 
-        {/* Top Badges */}
-        <div className="absolute top-3 inset-x-3 flex items-center justify-between">
-          <div className="flex items-center gap-1.5 rounded-sm bg-bg/80 backdrop-blur-md px-2.5 py-1 text-xs font-mono font-medium text-text border border-border">
-            <span className={`w-2 h-2 rounded-full ${statusConfig.dotColor}`} />
-            <span>{statusConfig.label}</span>
-          </div>
+          {/* Top Badges */}
+          <div className="absolute top-3 inset-x-3 flex items-center justify-between">
+            <div className="flex items-center gap-1.5 rounded-sm bg-bg/80 backdrop-blur-md px-2.5 py-1 text-xs font-mono font-medium text-text border border-border">
+              <span className={`w-2 h-2 rounded-full ${statusConfig.dotColor}`} />
+              <span>{statusConfig.label}</span>
+            </div>
 
-          <div className="flex items-center gap-1.5 rounded-sm bg-bg/80 backdrop-blur-md px-2 py-1 text-text-muted border border-border">
-            {campaign.platforms.map((p) => (
-              <PlatformIcon key={p} platform={p} className="w-3.5 h-3.5" />
-            ))}
+            <div className="flex items-center gap-1.5 rounded-sm bg-bg/80 backdrop-blur-md px-2 py-1 text-text-muted border border-border">
+              {campaign.platforms.map((p) => (
+                <PlatformIcon key={p} platform={p} className="w-3.5 h-3.5" />
+              ))}
+            </div>
           </div>
         </div>
 
         {/* Overlapping Brand Logo */}
-        <div className="absolute -bottom-3 left-4 h-9 w-9 overflow-hidden rounded-md border border-border bg-surface-2 p-0.5 shadow-md">
+        <div className="absolute -bottom-3 left-4 z-10 h-9 w-9 overflow-hidden rounded-md border border-border bg-surface-2 p-0.5 shadow-md">
           <img
-            src={campaign.brandLogo}
+            src={campaign.brandLogo || "/placeholder.png"}
             alt={campaign.brandName}
             className="h-full w-full rounded-[4px] object-cover"
           />

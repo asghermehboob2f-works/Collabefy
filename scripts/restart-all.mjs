@@ -2,6 +2,7 @@
 // Gracefully stops and restarts Collabefy production services without port conflicts
 
 import { execSync, spawn } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -37,15 +38,23 @@ if (process.platform !== "win32") {
   } catch {}
 }
 
-// 3. Fallback to start-all.mjs
+// 3. Fallback to start-all.mjs (fully detached with log file so closing SSH never kills it)
 if (!pm2Restarted) {
   console.log("🚀 Spawning production orchestrator via scripts/start-all.mjs...");
+  const logsDir = path.join(rootDir, "logs");
+  fs.mkdirSync(logsDir, { recursive: true });
+  const logFile = path.join(logsDir, "collabefy.log");
+  const out = fs.openSync(logFile, "a");
+  const err = fs.openSync(logFile, "a");
+
   const p = spawn("node", ["scripts/start-all.mjs"], {
     cwd: rootDir,
     detached: true,
-    stdio: "inherit",
+    stdio: ["ignore", out, err],
   });
   p.unref();
-  console.log("\x1b[32m%s\x1b[0m", "✅ Collabefy services started in background.");
+  console.log("\x1b[32m%s\x1b[0m", `✅ Collabefy services started in background (PID: ${p.pid}).`);
+  console.log("\x1b[36m%s\x1b[0m", `📄 Logs: ${logFile}`);
+  console.log("   You can safely close your terminal — services will keep running.");
   process.exit(0);
 }
