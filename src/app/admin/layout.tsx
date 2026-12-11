@@ -160,6 +160,7 @@ export default function AdminLayout({
     { label: "Creators", href: "/admin/creators", icon: Users },
     { label: "Support Desk", href: "/admin/support", icon: MessageSquare },
     { label: "Audit Log", href: "/admin/audit-log", icon: History },
+    { label: "Creator Feed", href: "/admin/creator-feed", icon: FileText },
     { label: "Settings", href: "/admin/settings", icon: Settings },
   ];
 

@@ -444,3 +444,24 @@ model PasswordResetToken {
   @@index([userId])
 }
 
+model CreatorFeedItem {
+  id            String   @id @default(cuid())
+  creatorName   String
+  creatorHandle String
+  avatarUrl     String
+  thumbnailUrl  String
+  brandName     String
+  campaignTitle String
+  campaignSlug  String
+  platform      String   @default("tiktok") // tiktok, youtube_shorts, instagram_reels, x
+  verifiedViews Int      @default(0)
+  rewardEarned  Float    @default(0)
+  publishedAt   String   @default("Recently")
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+

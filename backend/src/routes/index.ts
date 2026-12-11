@@ -11,6 +11,7 @@ import supportRoutes from "./support.routes.js";
 import adminRoutes from "./admin.routes.js";
 import mediaRoutes from "./media.routes.js";
 import participationRoutes from "./participation.routes.js";
+import creatorFeedRoutes from "./creatorFeed.routes.js";
 import { prisma } from "../database/prisma.js";
 
 const apiRouter = Router();
@@ -50,5 +51,6 @@ apiRouter.use("/support", supportRoutes);
 apiRouter.use("/admin", adminRoutes);
 apiRouter.use("/media", mediaRoutes);
 apiRouter.use("/participations", participationRoutes);
+apiRouter.use("/creator-feed", creatorFeedRoutes);
 
 export default apiRouter;

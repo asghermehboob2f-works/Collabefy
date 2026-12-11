@@ -69,11 +69,48 @@ async function getLiveFeaturedCampaigns(): Promise<Campaign[]> {
   return getFeaturedCampaigns();
 }
 
+async function getLiveCreatorFeed(): Promise<{
+  header: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    statusText: string;
+    isVisible: boolean;
+  };
+  items: ReturnType<typeof getCreatorActivities>;
+}> {
+  const fallbackHeader = {
+    eyebrow: "Live Creator Feed",
+    title: "Recent Creator Activity & Published Work",
+    subtitle:
+      "Real creator submissions audited through Collabefy verification with confirmed view performance.",
+    statusText: "Verified performance only • No fabricated stats",
+    isVisible: true,
+  };
+  const backendUrl = process.env.BACKEND_INTERNAL_URL || "http://localhost:4000";
+  try {
+    const res = await fetch(`${backendUrl}/api/v1/creator-feed`, {
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.data) {
+        return {
+          header: { ...fallbackHeader, ...(json.data.header || {}) },
+          items: Array.isArray(json.data.items) ? json.data.items : getCreatorActivities(),
+        };
+      }
+    }
+  } catch {}
+  return { header: fallbackHeader, items: getCreatorActivities() };
+}
+
 export default async function HomePage() {
   const cmsHero = await getCmsHero();
   const stats = await getLivePlatformStats();
   const featured = await getLiveFeaturedCampaigns();
-  const creatorActivities = getCreatorActivities();
+  const creatorFeed = await getLiveCreatorFeed();
+  const creatorActivities = creatorFeed.items;
 
   const eyebrow = cmsHero?.badge || "Creator Performance Marketplace";
   const headline = cmsHero?.headline || "Performance sponsorships with upfront rates.";
@@ -204,25 +241,26 @@ export default async function HomePage() {
       </section>
 
       {/* Creator Activity Section */}
-      <section className="py-20 md:py-24 bg-surface-1/40 border-b border-border/50">
-        <div className="container-fluid">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
-            <div>
-              <div className="text-xs font-mono font-semibold uppercase tracking-wider text-accent">
-                Live Creator Feed
+      {creatorFeed.header.isVisible && (
+        <section className="py-20 md:py-24 bg-surface-1/40 border-b border-border/50">
+          <div className="container-fluid">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+              <div>
+                <div className="text-xs font-mono font-semibold uppercase tracking-wider text-accent">
+                  {creatorFeed.header.eyebrow}
+                </div>
+                <h2 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight text-text">
+                  {creatorFeed.header.title}
+                </h2>
+                <p className="mt-1.5 text-sm text-text-muted">
+                  {creatorFeed.header.subtitle}
+                </p>
               </div>
-              <h2 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight text-text">
-                Recent Creator Activity &amp; Published Work
-              </h2>
-              <p className="mt-1.5 text-sm text-text-muted">
-                Real creator submissions audited through Collabefy verification with confirmed view performance.
-              </p>
+              <div className="flex items-center gap-2 text-xs font-mono text-text-subtle">
+                <span className="w-2 h-2 rounded-full bg-success" />
+                <span>{creatorFeed.header.statusText}</span>
+              </div>
             </div>
-            <div className="flex items-center gap-2 text-xs font-mono text-text-subtle">
-              <span className="w-2 h-2 rounded-full bg-success" />
-              <span>Verified performance only • No fabricated stats</span>
-            </div>
-          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {creatorActivities.map((act) => (
@@ -296,6 +334,7 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* How It Works Section */}
       <HowItWorks />
