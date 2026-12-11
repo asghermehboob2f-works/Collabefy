@@ -645,7 +645,7 @@ export default function ProfilePage() {
                             </button>
                           ) : (
                             <a
-                              href={app.discordTicketUrl || "https://discord.gg/jReYUWAuj"}
+                              href={app.discordTicketUrl || "https://discord.com/channels/1574350293192282202/1580844957206454394"}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border bg-surface-2 text-xs font-semibold text-text hover:text-accent"

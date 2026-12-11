@@ -1,4 +1,4 @@
-export const DEFAULT_CLIPPER_DISCORD_URL = "https://discord.gg/jReYUWAuj";
+export const DEFAULT_CLIPPER_DISCORD_URL = "https://discord.com/channels/1574350293192282202/1580844957206454394";
 
 export interface DiscordTicketResult {
   created: boolean;

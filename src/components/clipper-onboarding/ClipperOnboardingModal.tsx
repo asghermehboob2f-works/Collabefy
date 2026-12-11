@@ -18,7 +18,7 @@ import {
   EyeOff,
 } from "lucide-react";
 
-const DISCORD_ONBOARDING_URL = "https://discord.gg/jReYUWAuj";
+const DISCORD_ONBOARDING_URL = "https://discord.com/channels/1574350293192282202/1580844957206454394";
 
 interface ClipperOnboardingModalProps {
   isOpen: boolean;
