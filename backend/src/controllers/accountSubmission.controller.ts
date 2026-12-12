@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { prisma } from "../database/prisma.js";
+import { notifyAllAdmins } from "../services/adminNotification.service.js";
 
 const createSubmissionSchema = z.object({
   instagramUrl: z
@@ -89,6 +90,16 @@ export async function createAccountSubmission(
     });
 
     res.status(201).json({ success: true, data: created });
+
+    void notifyAllAdmins({
+      eventType: "ACCOUNT_SUBMISSION",
+      priority: "HIGH",
+      title: "New Account Verification Request",
+      message: `${created.discordUsername} submitted ${created.instagramUrl} for ${created.campaignName}.`,
+      destinationUrl: `/admin/account-submissions?ref=${created.referenceCode}`,
+      relatedId: created.id,
+      idempotencyKey: `acc-sub-${created.id}`,
+    });
   } catch (err) {
     next(err);
   }

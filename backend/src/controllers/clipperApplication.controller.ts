@@ -11,6 +11,7 @@ import {
   recordCredentialAccess,
 } from "../services/credentialVault.service.js";
 import { createClipperOnboardingTicket, DEFAULT_CLIPPER_DISCORD_URL } from "../services/discordBot.service.js";
+import { notifyAllAdmins } from "../services/adminNotification.service.js";
 import {
   clipperApplicationSubmitSchema,
   clipperApplicationUpdateSchema,
@@ -246,6 +247,16 @@ export async function submitClipperApplication(
       campaignId: campaign.id,
       details: { referenceCode: finalApp.referenceCode, campaignTitle: campaign.title },
       req,
+    });
+
+    void notifyAllAdmins({
+      eventType: "CAMPAIGN_APPLICATION",
+      priority: "NORMAL",
+      title: "New Campaign Application",
+      message: `${finalApp.instagramUsername || finalApp.discordUsername} has applied to join ${campaign.title}.`,
+      destinationUrl: `/admin/clipper-applications?applicationId=${finalApp.id}`,
+      relatedId: finalApp.id,
+      idempotencyKey: `clipper-app-${finalApp.id}`,
     });
 
     res.status(201).json({

@@ -16,6 +16,7 @@ import {
 } from "../utils/jwt.js";
 import { registerSchema, loginSchema, updateProfileSchema, forgotPasswordSchema, resetPasswordSchema } from "../validators/auth.validator.js";
 import { logAdminActivity } from "../middleware/auditLogger.js";
+import { notifyAllAdmins } from "../services/adminNotification.service.js";
 import {
   generateNextCreatorCode,
   ensureCreatorProfileAndCode,
@@ -131,6 +132,17 @@ export async function register(req: Request, res: Response, next: NextFunction):
     action: "ACCOUNT_REGISTERED",
     details: { email: user.email, role: user.role },
     req,
+  });
+
+  const displayHandle = user.creatorProfile?.displayName || user.username || user.email.split("@")[0];
+  void notifyAllAdmins({
+    eventType: "USER_REGISTRATION",
+    priority: "NORMAL",
+    title: "New User Registered",
+    message: `${displayHandle} has just registered on Collabefy.`,
+    destinationUrl: `/admin/website-signups?userId=${user.id}`,
+    relatedId: user.id,
+    idempotencyKey: `user-reg-${user.id}`,
   });
 
   const payload = { userId: user.id, email: user.email, role: user.role };

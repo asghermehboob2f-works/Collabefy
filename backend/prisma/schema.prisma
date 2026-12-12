@@ -40,6 +40,9 @@ model User {
   passwordResetTokens PasswordResetToken[]
   clipperApplications ClipperApplication[]
   campaignMemberships CampaignMembership[]
+  adminNotifications  AdminNotification[]
+  adminPushSubscriptions AdminPushSubscription[]
+  adminNotificationPreference AdminNotificationPreference?
 
   @@index([role])
   @@index([status])
@@ -617,5 +620,77 @@ model AccountSubmission {
   @@index([status])
   @@index([discordUsername])
   @@index([createdAt])
+}
+
+model AdminNotification {
+  id             String                 @id @default(cuid())
+  adminId        String
+  eventType      String                 // CAMPAIGN_APPLICATION, CONTENT_SUBMISSION, USER_REGISTRATION, DISCORD_SUBMISSION, ACCOUNT_SUBMISSION, WITHDRAWAL_REQUEST, TEST_NOTIFICATION
+  priority       String                 @default("NORMAL") // HIGH, NORMAL
+  title          String
+  message        String
+  destinationUrl String                 @default("/admin")
+  relatedId      String?
+  idempotencyKey String?                @unique
+  isRead         Boolean                @default(false)
+  readAt         DateTime?
+  createdAt      DateTime               @default(now())
+
+  admin          User                   @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  deliveryLogs   AdminNotificationLog[]
+
+  @@index([adminId, isRead])
+  @@index([adminId, createdAt])
+  @@index([eventType])
+}
+
+model AdminPushSubscription {
+  id           String                 @id @default(cuid())
+  adminId      String
+  endpoint     String                 @unique
+  p256dh       String
+  auth         String
+  deviceLabel  String                 @default("Browser Device")
+  userAgent    String?
+  isActive     Boolean                @default(true)
+  lastUsedAt   DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  admin        User                   @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  deliveryLogs AdminNotificationLog[]
+
+  @@index([adminId, isActive])
+}
+
+model AdminNotificationPreference {
+  id                   String   @id @default(cuid())
+  adminId              String   @unique
+  campaignApplications Boolean  @default(true)
+  contentSubmissions   Boolean  @default(true)
+  userRegistrations    Boolean  @default(true)
+  discordSubmissions   Boolean  @default(true)
+  accountSubmissions   Boolean  @default(true)
+  withdrawalRequests   Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  admin                User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+}
+
+model AdminNotificationLog {
+  id             String                 @id @default(cuid())
+  notificationId String
+  subscriptionId String?
+  status         String                 // SENT, FAILED, EXPIRED
+  statusCode     Int?
+  errorMessage   String?
+  createdAt      DateTime               @default(now())
+
+  notification   AdminNotification      @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  subscription   AdminPushSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([notificationId])
+  @@index([status])
 }
 

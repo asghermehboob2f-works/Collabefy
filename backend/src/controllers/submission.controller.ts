@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { prisma } from "../database/prisma.js";
 import { submissionCreateSchema, submissionReviewSchema } from "../validators/submission.validator.js";
 import { logAdminActivity } from "../middleware/auditLogger.js";
+import { notifyAllAdmins } from "../services/adminNotification.service.js";
 
 // Creator: Submit clip for verification
 export async function createSubmission(req: Request, res: Response): Promise<void> {
@@ -74,6 +75,17 @@ export async function createSubmission(req: Request, res: Response): Promise<voi
   });
 
   res.status(201).json({ success: true, data: submission });
+
+  const submitterName = req.user.email.split("@")[0] || "A clipper";
+  void notifyAllAdmins({
+    eventType: "CONTENT_SUBMISSION",
+    priority: "HIGH",
+    title: "New Content Submitted!",
+    message: `${submitterName} has submitted new content for ${campaign.title}. Ready for review.`,
+    destinationUrl: `/admin/submissions?submissionId=${submission.id}`,
+    relatedId: submission.id,
+    idempotencyKey: `content-sub-${submission.id}`,
+  });
 }
 
 // Creator: Get own submissions

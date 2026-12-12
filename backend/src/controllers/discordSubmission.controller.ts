@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../database/prisma.js";
+import { notifyAllAdmins } from "../services/adminNotification.service.js";
 import {
   discordSubmissionSchema,
   reviewDiscordSubmissionSchema,
@@ -132,6 +133,16 @@ export async function submitDiscord(req: Request, res: Response, next: NextFunct
       status: created.status,
       isUpdate: false,
     },
+  });
+
+  void notifyAllAdmins({
+    eventType: "DISCORD_SUBMISSION",
+    priority: "HIGH",
+    title: "New Discord Submission",
+    message: `${created.discordUsername} submitted social channels via Discord Submissions.`,
+    destinationUrl: `/admin/submissions/discord?id=${created.id}`,
+    relatedId: created.id,
+    idempotencyKey: `discord-sub-${created.id}-v1`,
   });
   } catch (err) {
     next(err);

@@ -25,7 +25,9 @@ import {
   Menu,
   X,
   Link2,
+  Bell,
 } from "lucide-react";
+import { AdminNotificationBell } from "@/components/admin/AdminNotificationBell";
 
 const ALLOWED_ADMIN_ROLES = ["super_admin", "admin", "campaign_manager", "finance_manager", "support_manager"];
 
@@ -167,6 +169,7 @@ export default function AdminLayout({
     { label: "Support Desk", href: "/admin/support", icon: MessageSquare },
     { label: "Audit Log", href: "/admin/audit-log", icon: History },
     { label: "Creator Feed", href: "/admin/creator-feed", icon: FileText },
+    { label: "Notifications", href: "/admin/notifications", icon: Bell },
     { label: "Settings", href: "/admin/settings", icon: Settings },
   ];
 
@@ -186,6 +189,7 @@ export default function AdminLayout({
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <AdminNotificationBell />
             <span className="rounded bg-accent/10 border border-accent/20 px-1.5 py-0.5 text-[10px] font-mono text-accent font-semibold">
               SECURE
             </span>
