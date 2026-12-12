@@ -133,7 +133,7 @@ export function CampaignEditModal({
     setApprovedFormats((campaign.brief?.approvedFormats || []).join(", "));
     setApprovedNiches((campaign.brief?.approvedNiches || []).join(", "));
     setDiscordChannel(campaign.discordChannel || campaign.discordChannelName || "");
-    setDiscordInviteUrl(campaign.discordInviteUrl || "https://discord.gg/Bug4pdk8T4");
+    setDiscordInviteUrl(campaign.discordInviteUrl || "https://discord.gg/ym7V9e8rxk");
 
     setTotalSubmissions(statsObj.totalSubmissions ?? campaign.approvedClips ?? 0);
     setApprovedSubmissions(statsObj.approvedSubmissions ?? campaign.approvedClips ?? 0);

@@ -36,7 +36,7 @@ export const siteConfig: SiteConfig = {
   supportEmail: "support@collabefy.com",
   legalEntity: "Collabefy Technologies Inc.",
   links: {
-    discord: "https://discord.gg/Bug4pdk8T4",
+    discord: "https://discord.gg/ym7V9e8rxk",
     twitter: "https://x.com/collabefy",
     github: "https://github.com/collabefy",
     documentation: "https://docs.collabefy.com",

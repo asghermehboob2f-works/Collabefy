@@ -70,7 +70,7 @@ export default function NewCampaignPage() {
     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
   );
   const [discordChannel, setDiscordChannel] = useState("#campaign-general");
-  const [discordInviteUrl, setDiscordInviteUrl] = useState("https://discord.gg/Bug4pdk8T4");
+  const [discordInviteUrl, setDiscordInviteUrl] = useState("https://discord.gg/ym7V9e8rxk");
   const [audio, setAudio] = useState("");
 
   // Brief
