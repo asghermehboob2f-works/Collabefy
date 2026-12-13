@@ -17,10 +17,12 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = Router();
 
-// Strictly Admin-Only: Every endpoint requires valid auth + admin role
+// Public: VAPID public key for Web Push (no auth needed - frontend checks this)
+router.get("/vapid-public-key", asyncHandler(getVapidPublicKey));
+
+// Admin-Only: All other endpoints require valid auth + admin role
 router.use(requireAuth, requireAnyAdmin);
 
-router.get("/vapid-public-key", asyncHandler(getVapidPublicKey));
 router.get("/", asyncHandler(getAdminNotifications));
 router.post("/read-all", asyncHandler(markAllAdminNotificationsRead));
 router.patch("/:id/read", asyncHandler(markAdminNotificationRead));
