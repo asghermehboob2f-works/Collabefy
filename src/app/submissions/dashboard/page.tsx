@@ -159,7 +159,7 @@ export default function WebsiteSubmissionDashboardPage() {
   if (loading) {
     return (
       <div className="py-20 flex items-center justify-center min-h-[70vh]">
-        <div className="flex items-center gap-3 text-xs font-mono text-text-subtle">
+        <div className="flex items-center gap-3 text-responsive-xs font-mono text-text-subtle">
           <span className="w-2.5 h-2.5 rounded-full bg-accent animate-ping" />
           <span>Loading creator submission portal...</span>
         </div>
@@ -178,26 +178,26 @@ export default function WebsiteSubmissionDashboardPage() {
   }[submission?.status || "SUBMITTED"] || { label: "SUBMITTED", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" };
 
   return (
-    <div className="py-12 sm:py-16">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-8">
+    <div className="p-responsive-lg sm:p-responsive-xl">
+      <div className="mx-auto max-w-4xl space-y-responsive-lg">
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-responsive-md">
           <div>
-            <div className="text-xs font-mono font-semibold uppercase tracking-wider text-accent">
+            <div className="text-responsive-xs font-mono font-semibold uppercase tracking-wider text-accent">
               Creator Portal
             </div>
-            <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-text">
+            <h1 className="heading-2 mt-1 text-text">
               Website Creator Submissions
             </h1>
-            <p className="mt-1.5 text-xs text-text-muted">
+            <p className="body-sm mt-1.5 text-text-muted">
               Manage your verified social handles, niche category, and track moderation approval across version updates.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto sm:justify-end">
             <Link
               href="/profile"
-              className="rounded-md border border-border bg-surface-2 px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface-3 transition-colors"
+              className="btn-responsive-sm rounded-md border border-border bg-surface-2 px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface-3 transition-colors touch-target"
             >
               Back to Profile
             </Link>
@@ -205,7 +205,7 @@ export default function WebsiteSubmissionDashboardPage() {
               <button
                 type="button"
                 onClick={() => setShowEditForm(true)}
-                className="rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-accent-ink hover:opacity-95 shadow transition-all flex items-center gap-1.5"
+                className="btn-responsive bg-accent px-4 py-1.5 text-xs font-semibold text-accent-ink hover:opacity-95 shadow transition-all flex items-center gap-1.5 touch-target"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Update Submission</span>
@@ -216,14 +216,14 @@ export default function WebsiteSubmissionDashboardPage() {
 
         {/* Success / Error Banners */}
         {successMessage && (
-          <div className="rounded-lg border border-accent/40 bg-accent/10 p-4 flex items-center gap-3 text-xs text-accent font-mono">
+          <div className="rounded-lg border border-accent/40 bg-accent/10 p-responsive-sm flex items-center gap-3 text-responsive-xs text-accent font-mono touch-target">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMessage}</span>
           </div>
         )}
 
         {errorMessage && (
-          <div className="rounded-lg border border-danger/40 bg-danger/10 p-4 flex items-start gap-3 text-xs text-danger font-mono">
+          <div className="rounded-lg border border-danger/40 bg-danger/10 p-responsive-sm flex items-start gap-3 text-responsive-xs text-danger font-mono touch-target">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <div className="flex-1 space-y-1">
               <div>{errorMessage}</div>
@@ -231,7 +231,7 @@ export default function WebsiteSubmissionDashboardPage() {
                 <div className="pt-1">
                   <a
                     href="/contact"
-                    className="inline-flex items-center gap-1.5 text-[11px] underline text-danger hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1.5 text-[11px] underline text-danger hover:text-white transition-colors touch-target"
                   >
                     <span>Open support / contact page &rarr;</span>
                   </a>
@@ -243,31 +243,31 @@ export default function WebsiteSubmissionDashboardPage() {
 
         {/* Current Active Submission Card */}
         {submission && !showEditForm && (
-          <div className="rounded-xl border border-border bg-surface-1 p-6 space-y-6 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+          <div className="card-responsive space-y-responsive-lg">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-responsive-md">
               <div className="flex items-center gap-3">
-                <span className={`rounded-full border px-3 py-1 text-xs font-mono font-bold ${statusConfig.color}`}>
+                <span className={`rounded-full border px-3 py-1 text-responsive-xs font-mono font-bold ${statusConfig.color}`}>
                   {statusConfig.label}
                 </span>
-                <span className="text-xs font-mono text-text-muted">
+                <span className="text-responsive-xs font-mono text-text-muted">
                   Version <span className="text-text font-bold">v{submission.currentVersion}</span>
                 </span>
               </div>
 
-              <div className="flex items-center gap-4 text-xs font-mono text-text-subtle">
+              <div className="flex flex-wrap items-center gap-4 text-responsive-xs font-mono text-text-subtle">
                 <span>Submitted: {formatDate(submission.createdAt)}</span>
                 <span>Updated: {formatDate(submission.updatedAt)}</span>
               </div>
             </div>
 
-            {/* Social Links Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {/* Social Links Grid - Responsive */}
+            <div className="grid-auto-2 grid-cards-2">
               {submission.tiktokUrl && (
                 <a
                   href={submission.tiktokUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-lg border border-border bg-surface-2 p-3 flex items-center justify-between text-xs hover:border-accent/50 transition-colors"
+                  className="card-responsive-hover flex items-center justify-between text-responsive-xs touch-target"
                 >
                   <div className="flex items-center gap-2 truncate">
                     <PlatformIcon platform="tiktok" className="w-4 h-4 shrink-0 text-text" />
@@ -282,7 +282,7 @@ export default function WebsiteSubmissionDashboardPage() {
                   href={submission.youtubeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-lg border border-border bg-surface-2 p-3 flex items-center justify-between text-xs hover:border-accent/50 transition-colors"
+                  className="card-responsive-hover flex items-center justify-between text-responsive-xs touch-target"
                 >
                   <div className="flex items-center gap-2 truncate">
                     <PlatformIcon platform="youtube_shorts" className="w-4 h-4 shrink-0 text-danger" />
@@ -297,7 +297,7 @@ export default function WebsiteSubmissionDashboardPage() {
                   href={submission.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-lg border border-border bg-surface-2 p-3 flex items-center justify-between text-xs hover:border-accent/50 transition-colors"
+                  className="card-responsive-hover flex items-center justify-between text-responsive-xs touch-target"
                 >
                   <div className="flex items-center gap-2 truncate">
                     <PlatformIcon platform="instagram" className="w-4 h-4 shrink-0 text-accent" />
@@ -312,7 +312,7 @@ export default function WebsiteSubmissionDashboardPage() {
                   href={submission.otherPlatformUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-lg border border-border bg-surface-2 p-3 flex items-center justify-between text-xs hover:border-accent/50 transition-colors"
+                  className="card-responsive-hover flex items-center justify-between text-responsive-xs touch-target"
                 >
                   <div className="flex items-center gap-2 truncate">
                     <Globe className="w-4 h-4 shrink-0 text-accent" />
@@ -327,7 +327,7 @@ export default function WebsiteSubmissionDashboardPage() {
                   href={submission.portfolioUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-lg border border-border bg-surface-2 p-3 flex items-center justify-between text-xs hover:border-accent/50 transition-colors"
+                  className="card-responsive-hover flex items-center justify-between text-responsive-xs touch-target"
                 >
                   <div className="flex items-center gap-2 truncate">
                     <Sparkles className="w-4 h-4 shrink-0 text-accent" />
@@ -341,13 +341,13 @@ export default function WebsiteSubmissionDashboardPage() {
             {/* Category & Bio */}
             <div className="space-y-3 pt-2 border-t border-border">
               {submission.category && (
-                <div className="text-xs">
+                <div className="text-responsive-sm">
                   <span className="font-mono text-text-subtle">Primary Niche: </span>
                   <span className="font-semibold text-text">{submission.category}</span>
                 </div>
               )}
               {submission.bio && (
-                <div className="text-xs text-text-muted leading-relaxed bg-surface-2/60 p-3.5 rounded-lg border border-border">
+                <div className="text-responsive-sm text-text-muted leading-relaxed bg-surface-2/60 p-responsive-sm rounded-lg border border-border line-clamp-3">
                   {submission.bio}
                 </div>
               )}
@@ -357,9 +357,9 @@ export default function WebsiteSubmissionDashboardPage() {
 
         {/* Submission / Edit Form */}
         {(showEditForm || !submission) && (
-          <div className="rounded-xl border border-border bg-surface-1 p-6 sm:p-8 space-y-6 shadow-sm">
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <h2 className="text-sm font-mono font-semibold uppercase tracking-wider text-text flex items-center gap-2">
+          <div className="card-responsive space-y-responsive-lg">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-responsive-md">
+              <h2 className="text-responsive-sm font-mono font-semibold uppercase tracking-wider text-text flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-accent" />
                 <span>{submission ? `Update Submission (Version ${submission.currentVersion + 1})` : "Submit Creator Profile"}</span>
               </h2>
@@ -367,23 +367,23 @@ export default function WebsiteSubmissionDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setShowEditForm(false)}
-                  className="text-xs font-mono text-text-subtle hover:text-text"
+                  className="text-responsive-xs font-mono text-text-subtle hover:text-text touch-target"
                 >
                   Cancel
                 </button>
               )}
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-responsive-md">
               {/* Niche Category */}
               <div className="space-y-1.5">
-                <label className="text-xs font-mono text-text-subtle uppercase block">
+                <label className="text-responsive-xs font-mono text-text-subtle uppercase block">
                   Primary Content Niche / Genre
                 </label>
                 <select
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-xs text-text focus:border-accent focus:outline-none"
+                  className="input-responsive text-responsive-sm"
                 >
                   <option value="Developer Tools & AI">Developer Tools & AI</option>
                   <option value="Productivity & SaaS">Productivity & SaaS</option>
@@ -395,10 +395,10 @@ export default function WebsiteSubmissionDashboardPage() {
                 </select>
               </div>
 
-              {/* Channels Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Channels Grid - Responsive */}
+              <div className="grid-auto-2 grid-cards-2">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono text-text-muted flex items-center gap-1.5">
+                  <label className="text-responsive-xs font-mono text-text-muted flex items-center gap-1.5">
                     <PlatformIcon platform="tiktok" className="w-3.5 h-3.5" />
                     <span>TikTok Profile URL</span>
                   </label>
@@ -407,12 +407,12 @@ export default function WebsiteSubmissionDashboardPage() {
                     value={formData.tiktokUrl}
                     onChange={(e) => setFormData({ ...formData, tiktokUrl: e.target.value })}
                     placeholder="https://tiktok.com/@handle"
-                    className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-xs text-text placeholder:text-text-subtle focus:border-accent focus:outline-none font-mono"
+                    className="input-responsive font-mono"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono text-text-muted flex items-center gap-1.5">
+                  <label className="text-responsive-xs font-mono text-text-muted flex items-center gap-1.5">
                     <PlatformIcon platform="youtube_shorts" className="w-3.5 h-3.5 text-danger" />
                     <span>YouTube Channel URL</span>
                   </label>
@@ -421,12 +421,12 @@ export default function WebsiteSubmissionDashboardPage() {
                     value={formData.youtubeUrl}
                     onChange={(e) => setFormData({ ...formData, youtubeUrl: e.target.value })}
                     placeholder="https://youtube.com/@handle"
-                    className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-xs text-text placeholder:text-text-subtle focus:border-accent focus:outline-none font-mono"
+                    className="input-responsive font-mono"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono text-text-muted flex items-center gap-1.5">
+                  <label className="text-responsive-xs font-mono text-text-muted flex items-center gap-1.5">
                     <PlatformIcon platform="instagram" className="w-3.5 h-3.5 text-accent" />
                     <span>Instagram Profile URL</span>
                   </label>
@@ -435,12 +435,12 @@ export default function WebsiteSubmissionDashboardPage() {
                     value={formData.instagramUrl}
                     onChange={(e) => setFormData({ ...formData, instagramUrl: e.target.value })}
                     placeholder="https://instagram.com/handle"
-                    className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-xs text-text placeholder:text-text-subtle focus:border-accent focus:outline-none font-mono"
+                    className="input-responsive font-mono"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono text-text-muted flex items-center gap-1.5">
+                  <label className="text-responsive-xs font-mono text-text-muted flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-accent" />
                     <span>Portfolio / Website Link</span>
                   </label>
@@ -449,53 +449,53 @@ export default function WebsiteSubmissionDashboardPage() {
                     value={formData.portfolioUrl}
                     onChange={(e) => setFormData({ ...formData, portfolioUrl: e.target.value })}
                     placeholder="https://yourportfolio.dev"
-                    className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-xs text-text placeholder:text-text-subtle focus:border-accent focus:outline-none font-mono"
+                    className="input-responsive font-mono"
                   />
                 </div>
               </div>
 
               {/* Other Platform */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid-auto-2 grid-cards-2">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono text-text-muted">Other Platform Name</label>
+                  <label className="text-responsive-xs font-mono text-text-muted">Other Platform Name</label>
                   <input
                     type="text"
                     value={formData.otherPlatform}
                     onChange={(e) => setFormData({ ...formData, otherPlatform: e.target.value })}
                     placeholder="e.g. X, Twitch, Substack"
-                    className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-xs text-text placeholder:text-text-subtle focus:border-accent focus:outline-none"
+                    className="input-responsive"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono text-text-muted">Corresponding Profile URL</label>
+                  <label className="text-responsive-xs font-mono text-text-muted">Corresponding Profile URL</label>
                   <input
                     type="url"
                     value={formData.otherPlatformUrl}
                     onChange={(e) => setFormData({ ...formData, otherPlatformUrl: e.target.value })}
                     placeholder="https://x.com/handle"
-                    className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-xs text-text placeholder:text-text-subtle focus:border-accent focus:outline-none font-mono"
+                    className="input-responsive font-mono"
                   />
                 </div>
               </div>
 
               {/* Bio & Pitch */}
               <div className="space-y-1.5">
-                <label className="text-xs font-mono text-text-subtle uppercase block">
-                  Creator Bio & Audience Pitch
+                <label className="text-responsive-xs font-mono text-text-subtle uppercase block">
+                  Creator Bio &amp; Audience Pitch
                 </label>
                 <textarea
                   rows={3}
                   value={formData.bio}
                   onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                   placeholder="Outline your content focus, typical video hooks, average viewer engagement rate..."
-                  className="w-full rounded-md border border-border bg-surface-2 p-3 text-xs text-text placeholder:text-text-subtle focus:border-accent focus:outline-none"
+                  className="input-responsive min-h-[80px] resize-y"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full flex items-center justify-center gap-2 rounded-md bg-accent px-6 py-2.5 text-xs font-semibold text-accent-ink hover:opacity-95 shadow transition-all disabled:opacity-50"
+                className="btn-responsive-lg w-full flex items-center justify-center gap-2 bg-accent text-accent-ink hover:opacity-95 shadow transition-all disabled:opacity-50 touch-target-lg"
               >
                 {isSubmitting ? (
                   <>
@@ -505,7 +505,7 @@ export default function WebsiteSubmissionDashboardPage() {
                 ) : (
                   <>
                     <Send className="w-3.5 h-3.5" />
-                    <span>{submission ? "Save & Create New Version" : "Submit Creator Profile"}</span>
+                    <span>{submission ? "Save &amp; Create New Version" : "Submit Creator Profile"}</span>
                   </>
                 )}
               </button>
@@ -515,10 +515,10 @@ export default function WebsiteSubmissionDashboardPage() {
 
         {/* Version History Section */}
         {submission?.versions && submission.versions.length > 0 && (
-          <div className="rounded-xl border border-border bg-surface-1 p-6 space-y-4 shadow-sm">
+          <div className="card-responsive space-y-responsive-md">
             <div className="flex items-center gap-2 border-b border-border pb-3">
               <History className="w-4 h-4 text-accent" />
-              <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-text">
+              <h3 className="text-responsive-xs font-mono font-semibold uppercase tracking-wider text-text">
                 Submission Version History ({submission.versions.length} {submission.versions.length === 1 ? "Version" : "Versions"})
               </h3>
             </div>
@@ -527,13 +527,13 @@ export default function WebsiteSubmissionDashboardPage() {
               {submission.versions.map((ver) => (
                 <div
                   key={ver.id}
-                  className={`rounded-lg border p-4 space-y-2 transition-all ${
+                  className={`card-container rounded-lg border p-responsive-sm space-y-2 transition-all ${
                     ver.versionNumber === submission.currentVersion
                       ? "border-accent/40 bg-surface-2/70"
                       : "border-border/60 bg-surface-2/30"
                   }`}
                 >
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-responsive-xs">
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-bold text-text">v{ver.versionNumber}</span>
                       {ver.versionNumber === submission.currentVersion && (
@@ -542,29 +542,29 @@ export default function WebsiteSubmissionDashboardPage() {
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] font-mono text-text-subtle">
+                    <span className="text-[10px] font-mono text-text-subtle">
                       Recorded: {formatDate(ver.submittedAt)}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-mono">
+                  <div className="flex flex-wrap gap-2 pt-1 text-[10px] font-mono">
                     {ver.tiktokUrl && (
-                      <span className="rounded bg-surface-3 px-2 py-0.5 text-text-muted truncate max-w-[200px]">
+                      <span className="rounded bg-surface-3 px-2 py-0.5 text-text-muted truncate max-w-[180px]">
                         TikTok: {ver.tiktokUrl}
                       </span>
                     )}
                     {ver.youtubeUrl && (
-                      <span className="rounded bg-surface-3 px-2 py-0.5 text-text-muted truncate max-w-[200px]">
+                      <span className="rounded bg-surface-3 px-2 py-0.5 text-text-muted truncate max-w-[180px]">
                         YouTube: {ver.youtubeUrl}
                       </span>
                     )}
                     {ver.instagramUrl && (
-                      <span className="rounded bg-surface-3 px-2 py-0.5 text-text-muted truncate max-w-[200px]">
+                      <span className="rounded bg-surface-3 px-2 py-0.5 text-text-muted truncate max-w-[180px]">
                         Instagram: {ver.instagramUrl}
                       </span>
                     )}
                     {ver.otherPlatform && (
-                      <span className="rounded bg-surface-3 px-2 py-0.5 text-text-muted truncate max-w-[200px]">
+                      <span className="rounded bg-surface-3 px-2 py-0.5 text-text-muted truncate max-w-[180px]">
                         {ver.otherPlatform}: {ver.otherPlatformUrl}
                       </span>
                     )}
