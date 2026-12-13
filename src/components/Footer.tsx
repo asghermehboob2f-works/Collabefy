@@ -97,7 +97,7 @@ export function Footer() {
 
               {/* Discord */}
               <a
-                href={siteConfig.links.discord}
+                href="https://discord.gg/ym7V9e8rxk"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Discord Community"
@@ -351,7 +351,7 @@ export function Footer() {
 
           {/* Discord */}
           <a
-            href={siteConfig.links.discord}
+            href="https://discord.gg/ym7V9e8rxk"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Discord Community"

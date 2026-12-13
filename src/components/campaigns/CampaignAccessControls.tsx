@@ -8,6 +8,7 @@ import { PlatformType } from "@/types";
 import { LockedCampaignScreen } from "./LockedCampaignScreen";
 import { ClipperOnboardingModal } from "../clipper-onboarding/ClipperOnboardingModal";
 import { CampaignApplyModal } from "../CampaignApplyModal";
+import { JoinCampaignModal } from "./JoinCampaignModal";
 import {
   UserPlus,
   Link2,
@@ -17,6 +18,7 @@ import {
   XCircle,
   ExternalLink,
   Layers,
+  LogIn,
 } from "lucide-react";
 
 interface CampaignAccessControlsProps {
@@ -40,6 +42,7 @@ export function CampaignAccessControls({
   const [application, setApplication] = useState<any | null>(null);
   const [membership, setMembership] = useState<any | null>(null);
   const [lockedModalOpen, setLockedModalOpen] = useState(false);
+  const [joinModalOpen, setJoinModalOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [joiningMembership, setJoiningMembership] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -117,7 +120,15 @@ export function CampaignAccessControls({
   const handleJoinCampaignClick = async () => {
     setActionError(null);
     // Strict rule: Website Account Creation -> Social Media Account Linking -> Campaign Joining
-    if (!requireAuthOrRedirect("link-account")) return;
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("collabefy_token")
+        : null;
+    if (!token) {
+      // Show the new professional join modal instead of redirecting
+      setJoinModalOpen(true);
+      return;
+    }
 
     const appStatus = application?.applicationStatus;
 
@@ -280,6 +291,22 @@ export function CampaignAccessControls({
         campaignTitle={campaignTitle}
         onLinkAccount={handleLinkAccountClick}
         onBackToCampaign={() => setLockedModalOpen(false)}
+      />
+
+      {/* Join Campaign Modal for non-logged-in users */}
+      <JoinCampaignModal
+        isOpen={joinModalOpen}
+        onClose={() => setJoinModalOpen(false)}
+        campaignTitle={campaignTitle}
+        campaignSlug={campaignSlug}
+        onSignUp={() => {
+          const redirectUrl = `/campaigns/${campaignSlug}?action=link-account`;
+          router.push(`/register?redirect=${encodeURIComponent(redirectUrl)}`);
+        }}
+        onLogin={() => {
+          const redirectUrl = `/campaigns/${campaignSlug}?action=link-account`;
+          router.push(`/login?redirect=${encodeURIComponent(redirectUrl)}`);
+        }}
       />
 
       {/* 3-Step Clipper Onboarding Modal */}

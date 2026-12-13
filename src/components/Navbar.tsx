@@ -128,7 +128,7 @@ export default function Navbar() {
           ) : (
             <>
               <Link
-                href={siteConfig.links.discord}
+                href="https://discord.gg/ym7V9e8rxk"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-xs font-medium text-text-muted hover:text-white hover:border-white/20 hover:bg-white/[0.06] transition-colors"
@@ -230,7 +230,7 @@ export default function Navbar() {
                     Sign In
                   </Link>
                   <Link
-                    href={siteConfig.links.discord}
+                    href="https://discord.gg/ym7V9e8rxk"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-white hover:bg-white/[0.06] transition-colors"

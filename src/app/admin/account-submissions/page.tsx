@@ -6,7 +6,6 @@ import {
   Link2,
   Search,
   RefreshCw,
-  Send,
   ExternalLink,
   Trash2,
   KeyRound,
@@ -74,7 +73,6 @@ export default function AdminAccountSubmissionsPage() {
 
   // Per-row input buffers
   const [codeInputs, setCodeInputs] = useState<Record<string, string>>({});
-  const [linkInputs, setLinkInputs] = useState<Record<string, string>>({});
   const [noteInputs, setNoteInputs] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -180,29 +178,6 @@ export default function AdminAccountSubmissionsPage() {
       await fetchItems();
     } catch (err: any) {
       setFeedback({ type: "err", text: err?.message || "Failed to send code" });
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleSendLink = async (id: string) => {
-    const finalLink = (linkInputs[id] || "").trim();
-    const adminNote = (noteInputs[id] || "").trim();
-    if (!finalLink) {
-      setFeedback({ type: "err", text: "Enter the final link URL first." });
-      return;
-    }
-    try {
-      setBusyId(id);
-      setFeedback(null);
-      await apiPost(`/api/v1/account-submissions/admin/${id}/send-link`, {
-        finalLink,
-        adminNote: adminNote || undefined,
-      });
-      setFeedback({ type: "ok", text: "Final link sent to clipper!" });
-      await fetchItems();
-    } catch (err: any) {
-      setFeedback({ type: "err", text: err?.message || "Failed to send link" });
     } finally {
       setBusyId(null);
     }
@@ -540,7 +515,7 @@ export default function AdminAccountSubmissionsPage() {
                 </div>
               )}
 
-              {/* Admin Action Controls */}
+                {/* Admin Action Controls */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-2 border-t border-white/10">
                 {/* 1. Send Bio Code */}
                 <div className="flex flex-col sm:flex-row gap-2">
@@ -564,49 +539,27 @@ export default function AdminAccountSubmissionsPage() {
                   </button>
                 </div>
 
-                {/* 2. Send Final Link */}
+                {/* Admin Note / Reject */}
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
-                    type="url"
-                    value={linkInputs[item.id] ?? item.finalLink ?? ""}
+                    type="text"
+                    value={noteInputs[item.id] ?? item.adminNote ?? ""}
                     onChange={(e) =>
-                      setLinkInputs((prev) => ({ ...prev, [item.id]: e.target.value }))
+                      setNoteInputs((prev) => ({ ...prev, [item.id]: e.target.value }))
                     }
-                    placeholder="Enter final link URL (https://...)..."
-                    className="flex-1 px-3 py-2 rounded-lg bg-black/50 border border-white/10 text-xs font-mono text-white"
+                    placeholder="Optional note for clipper (or rejection reason)..."
+                    className="flex-1 px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white"
                   />
                   <button
                     type="button"
                     disabled={busyId === item.id}
-                    onClick={() => handleSendLink(item.id)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-500 text-black text-xs font-bold hover:bg-emerald-400 shrink-0"
+                    onClick={() => handleReject(item.id)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold shrink-0"
                   >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Send Link</span>
+                    <XCircle className="w-3.5 h-3.5" />
+                    <span>Reject</span>
                   </button>
                 </div>
-              </div>
-
-              {/* Optional Note / Reject */}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={noteInputs[item.id] ?? item.adminNote ?? ""}
-                  onChange={(e) =>
-                    setNoteInputs((prev) => ({ ...prev, [item.id]: e.target.value }))
-                  }
-                  placeholder="Optional note for clipper (or rejection reason)..."
-                  className="flex-1 px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white"
-                />
-                <button
-                  type="button"
-                  disabled={busyId === item.id}
-                  onClick={() => handleReject(item.id)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold shrink-0"
-                >
-                  <XCircle className="w-3.5 h-3.5" />
-                  <span>Reject</span>
-                </button>
               </div>
             </div>
           ))}

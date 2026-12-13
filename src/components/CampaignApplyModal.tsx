@@ -29,6 +29,7 @@ export function CampaignApplyModal({
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -45,6 +46,19 @@ export function CampaignApplyModal({
       } catch {}
     }
   }, [isOpen]);
+
+  const handleOpen = () => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("collabefy_token") : null;
+    if (!token) {
+      // Redirect to login with redirect back to this campaign
+      const redirectUrl = `/campaigns/${campaignId}`;
+      router.push(`/login?redirect=${encodeURIComponent(redirectUrl)}`);
+      return;
+    }
+    setIsOpen(true);
+    setIsSuccess(false);
+    setError(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
