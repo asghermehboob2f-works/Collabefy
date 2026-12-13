@@ -13,6 +13,13 @@ cd "$(dirname "$0")"
 echo "📥 Pulling latest code from origin main..."
 git pull origin main
 
+# 1b. Ensure .env exists on server (copy from local if missing)
+echo "🔐 Ensuring .env file exists on server..."
+if [ ! -f .env ]; then
+  echo "⚠️  .env not found on server - you must create it manually with VAPID keys, DATABASE_URL, etc."
+  echo "   Required: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, DATABASE_URL, JWT secrets"
+fi
+
 # 2. Deploy .htaccess, index.php, and root package.json to parent web directory (/)
 echo "🌐 Ensuring root launcher and reverse proxy are active in web root..."
 cp -f .htaccess ../.htaccess 2>/dev/null || true

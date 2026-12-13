@@ -14,6 +14,12 @@ module.exports = {
         NODE_ENV: "production",
         PORT: 4000,
       },
+      env_production: {
+        NODE_ENV: "production",
+        PORT: 4000,
+      },
+      // Load .env file from project root (one level up from backend/)
+      env_file: "../.env",
     },
     {
       name: "collabefy-frontend",
@@ -29,6 +35,11 @@ module.exports = {
         NODE_ENV: "production",
         PORT: 3000,
       },
+      env_production: {
+        NODE_ENV: "production",
+        PORT: 3000,
+      },
+      env_file: "./.env",
     },
   ],
 };
