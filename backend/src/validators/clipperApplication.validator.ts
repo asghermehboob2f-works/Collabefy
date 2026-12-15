@@ -38,7 +38,6 @@ export const clipperApplicationSubmitSchema = z.object({
     .or(z.literal("")),
   accountPassword: z
     .string()
-    .min(4, "Account password is required for authorized campaign account onboarding")
     .max(200)
     .optional()
     .or(z.literal("")),

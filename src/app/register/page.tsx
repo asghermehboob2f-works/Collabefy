@@ -175,7 +175,7 @@ export default function RegisterPage() {
                 className="w-full rounded-md border border-border bg-surface-2 px-3.5 py-2.5 text-sm text-text placeholder:text-text-subtle focus:border-accent focus:outline-none font-mono"
               />
               <p className="text-[11px] font-mono text-text-subtle mt-1">
-                Letters, numbers, underscores, and hyphens (spaces auto-convert to underscores)
+                Letters, numbers, underscores, hyphens, dots, and slashes (spaces auto-convert to underscores)
               </p>
             </div>
 

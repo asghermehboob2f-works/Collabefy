@@ -115,12 +115,8 @@ export function ClipperOnboardingModal({
       setError("Please enter the campaign Instagram account username.");
       return false;
     }
-    if (
-      accountType !== "DELEGATED_META_ACCESS" &&
-      !existingApplication?.campaignAccount?.hasStoredCredential &&
-      accountPassword.length < 4
-    ) {
-      setError("Please provide the password for this authorized campaign account (minimum 4 characters).");
+    if (accountType === "AUTHORIZED_CAMPAIGN_ACCOUNT" && accountPassword.trim().length === 0 && !existingApplication?.campaignAccount?.hasStoredCredential) {
+      setError("For AUTHORIZED_CAMPAIGN_ACCOUNT, please enter the password for this account (minimum 4 characters).");
       return false;
     }
     return true;
@@ -357,8 +353,7 @@ export function ClipperOnboardingModal({
 
               <div>
                 <label className="text-xs font-mono text-text-subtle uppercase block mb-1.5">
-                  Instagram Account Password{" "}
-                  {accountType !== "DELEGATED_META_ACCESS" && <span className="text-danger">*</span>}
+                  Instagram Account Password
                 </label>
                 <div className="relative">
                   <input

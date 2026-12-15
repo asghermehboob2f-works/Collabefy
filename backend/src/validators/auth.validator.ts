@@ -10,7 +10,7 @@ export const registerSchema = z.object({
         .string()
         .min(3, "Username must be at least 3 characters")
         .max(30, "Username cannot exceed 30 characters")
-        .regex(/^[a-zA-Z0-9_-]+$/, "Username may only contain letters, numbers, underscores, and hyphens")
+        .regex(/^[a-zA-Z0-9._/-]+$/, "Username may only contain letters, numbers, underscores, hyphens, dots, and slashes")
     )
     .optional(),
   email: z.string().email("Invalid email address"),

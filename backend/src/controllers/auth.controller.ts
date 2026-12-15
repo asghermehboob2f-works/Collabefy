@@ -54,7 +54,7 @@ export async function register(req: Request, res: Response, next: NextFunction):
   }
 
   const rawUsername = data.username || data.email.split("@")[0];
-  const normalizedUsername = rawUsername.toLowerCase().trim().replace(/[^a-z0-9_-]/g, "");
+  const normalizedUsername = rawUsername.toLowerCase().trim().replace(/[^a-z0-9._/-]/g, "");
 
   const existingUsername = await prisma.user.findUnique({
     where: { username: normalizedUsername },
@@ -72,7 +72,7 @@ export async function register(req: Request, res: Response, next: NextFunction):
 
   const user = await prisma.$transaction(async (tx) => {
     let creatorCode: string | null = null;
-    let uniqueHandle = (data.handle || normalizedUsername).toLowerCase().replace(/[^a-z0-9_]/g, "");
+    let uniqueHandle = (data.handle || data.username || normalizedUsername).toLowerCase().replace(/[^a-z0-9._/-]/g, "");
     if (!uniqueHandle || uniqueHandle.length < 2) {
       uniqueHandle = `creator_${Date.now().toString().slice(-5)}`;
     }
